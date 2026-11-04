@@ -1,0 +1,68 @@
+# ---- Flutter / Dart 本地产物 ----
+.dart_tool/
+.pub-cache/
+.pub/
+.flutter-plugins
+.flutter-plugins-dependencies
+build/
+*.log
+*_log.txt
+
+# ---- Android 自动生成 / 本地配置 ----
+.gradle/
+android/.gradle/
+android/local.properties
+android/key.properties
+android/gradlew
+android/gradlew.bat
+android/gradle/wrapper/gradle-wrapper.jar
+**/*.keystore
+**/*.jks
+**/GeneratedPluginRegistrant.*
+
+# ---- iOS 自动生成 ----
+ios/Pods/
+ios/.symlinks/
+ios/Flutter/Generated.xcconfig
+ios/Flutter/flutter_export_environment.sh
+ios/Flutter/ephemeral/
+ios/Flutter/App.framework/
+ios/Runner/GeneratedPluginRegistrant.*
+**/DerivedData/
+xcuserdata
+
+# ---- IDE / 编辑器 ----
+.idea/
+.vscode/
+.vs/
+*.iml
+CMakeLists.txt.user*
+
+# ---- 工具本地数据 ----
+.workbuddy/
+
+# ---- 与 Qt 主分支共存时遗留的本地产物（不入库）----
+*.pro.user
+*.pro.user.*
+.qmake.stash
+Makefile
+Makefile.*
+object_script.*
+ui_*.h
+moc_*.cpp
+moc_*.h
+qrc_*.cpp
+debug/
+release/
+*.o
+*.obj
+*.exe
+*.dll
+*.a
+*.so
+*.so.*
+
+# ---- 系统 ----
+Thumbs.db
+.DS_Store
+desktop.ini
