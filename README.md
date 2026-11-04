@@ -11,7 +11,7 @@ Qt 版海战棋的 Flutter 移植，保留原版**双人同设备**玩法：9 �
 1. 检查 AVD `Qt_for_Android_VM` 是否已在线，未运行则启动模拟器；
 2. 等待 adb 连接与 Android 开机完成；
 3. 未安装时用 `build/app/outputs/flutter-apk/app-debug.apk` 安装；
-4. 冷启动 `com.example.battleship.battleship_app`，并把模拟器窗口切到前台。
+4. 冷启动 `com.example.battleship.battleship_app`；模拟器窗口若未自动置前，请到任务栏点击「Android Emulator」（系统可能拦截自动置前）。
 
 带参数运行：
 
@@ -20,6 +20,8 @@ scripts\launch_android.bat                  :: 常规启动（已装则跳过安
 scripts\launch_android.bat reinstall        :: 强制用最新 APK 覆盖安装
 scripts\launch_android.bat nopause          :: 结束不暂停，供其他脚本调用
 ```
+
+> 脚本运行全过程会写入 `build\launch_log.txt`；若双击后窗口一闪或启动异常，可查看该日志定位问题。
 
 脚本顶部「配置」区可修改 `ANDROID_SDK` / `AVD_NAME` / `PACKAGE` / `APK`；本机为 `D:\Android\android-sdk`、`Qt_for_Android_VM`。
 
