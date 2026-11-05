@@ -12,11 +12,13 @@ import '../widgets/board_grid.dart';
 
 /// 对战页外壳：持有「当前用哪种版式」与全部对局交互，棋盘区按模式委派给
 /// 两个彼此独立的视图，方便后续分别优化：
-/// - [BattleLayoutMode.alternating] → [AlternatingBoardView]：单棋盘交替切换；
-/// - [BattleLayoutMode.dual] → [DualBoardView]：双方海域同屏。
+/// - [BattleLayoutMode.alternating] → [AlternatingBoardView]：单盘，随换手交替；
+/// - [BattleLayoutMode.dual] → [DualBoardView]：两块攻击记录盘同屏。
 ///
 /// 两个视图共用同一套 `visualFor` / `onCellTap` 回调和同一个 [GameSession]，
 /// 因此切换模式只改变布局，不会重置对局、选点或扫射状态。
+/// 对战页一律不显示舰位，返回主菜单也不重置进度 —— 进度只在本次运行的
+/// 内存里保留，退出 App 即清零；想看自己的布局请回主菜单点 Player 1 / Player 2。
 class BattlePage extends StatefulWidget {
   const BattlePage({
     super.key,
@@ -56,10 +58,8 @@ class _BattlePageState extends State<BattlePage> {
         title: const Text('对战'),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
-          onPressed: () {
-            s.leaveBattle();
-            Navigator.of(context).pop();
-          },
+          tooltip: '返回主菜单（对局进度会保留）',
+          onPressed: () => Navigator.of(context).pop(),
         ),
       ),
       body: Container(
@@ -239,22 +239,22 @@ class _BattlePageState extends State<BattlePage> {
     );
   }
 
-  /// 格子绘制规则由页面统一提供，两种模式共用：
-  /// 未揭开的敌方格子一律隐藏；齐射命中未击沉时只给通用爆点。
+  /// 格子绘制规则由页面统一提供，两种模式共用，且**只画攻击记录**：
+  /// 未揭开的格子一律空白（无论这块盘归谁），绝不在对战页暴露任何舰位；
+  /// 只有已打过的格子才显示落空 / 命中 / 击沉，击沉才公开船型。
+  /// 想看自己的布局，请回主菜单点 Player 1 / Player 2。
   BattleVisualBuilder _visualBuilder(GameSession s) {
     return (Side owner, Coord c) {
       final Board board = s.board(owner);
       final CellView v = board.view(c);
-      final bool enemyBoard = owner == otherSide(s.current);
       final Direction? head = v.isHead ? v.direction : null;
+      final bool isTarget = owner == otherSide(s.current);
       if (!v.resolved) {
-        if (enemyBoard && s.isSelected(s.current, c)) {
+        // 齐射选点只可能落在当前行动方的目标盘上。
+        if (isTarget && s.phase == Phase.battle && s.isSelected(s.current, c)) {
           return const CellVisual(CellKind.selected);
         }
-        // 敌方未揭开的格子一律隐藏，绝不暴露船头形状。
-        return v.occupied && !enemyBoard
-            ? CellVisual(CellKind.ship, headDirection: head)
-            : const CellVisual(CellKind.empty);
+        return const CellVisual(CellKind.empty);
       }
       if (!v.occupied) return const CellVisual(CellKind.miss);
       if (s.isVolleyHit(owner, c) && !v.sunk) {
@@ -300,10 +300,19 @@ class _BattlePageState extends State<BattlePage> {
           title: const Text('对局结束'),
           content: Text('${sideTitle(s.winner ?? s.current)} 获胜！'),
           actions: <Widget>[
+            OutlinedButton(
+              // 保留双方布局，清空射击记录再打一局。
+              onPressed: () {
+                s.beginBattle();
+                if (context.mounted) setState(() => _resultShown = false);
+                Navigator.of(dlg).pop();
+              },
+              child: const Text('再来一局'),
+            ),
             FilledButton(
+              // 不重置对局：主菜单会显示「查看战果」，进度仍被保存。
               onPressed: () {
                 Navigator.of(dlg).pop();
-                s.leaveBattle();
                 if (context.mounted) Navigator.of(context).pop();
               },
               child: const Text('返回主菜单'),

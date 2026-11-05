@@ -80,6 +80,22 @@ class GameSession extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// 重置游戏（纯内存）：两块棋盘、射击记录、扫射额度与胜负全部清空，
+  /// 回到刚打开 App 的状态。进度不做持久化，退出 App 本来就是全新一局。
+  void resetGame() {
+    for (final Side side in Side.values) {
+      board(side).clear();
+    }
+    _resetAllRuntime();
+    for (final Set<int> hits in _volleyHits) {
+      hits.clear();
+    }
+    winner = null;
+    current = Side.player1;
+    phase = Phase.placement;
+    notifyListeners();
+  }
+
   int volleyCredits(Side side) => _credits[sideIndex(side)];
   bool isVolleyArmed(Side side) => _armed[sideIndex(side)];
   int volleyTarget(Side side) => _target[sideIndex(side)];

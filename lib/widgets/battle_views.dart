@@ -14,10 +14,11 @@ typedef BattleCellTap = void Function(Side owner, Coord c);
 /// 抽成纯函数便于后续单独调整与单测，不影响对局逻辑。
 bool useSideBySideDual(double width, double height) => width > height * 1.10;
 
+String _shortSide(Side side) => side == Side.player1 ? 'P1' : 'P2';
+
 /// ---------------------------------------------------------------------------
 /// 模式切换：只保留一个尽可能小的胶囊按钮，点击在模式 1 / 模式 2 间循环。
-/// 原先两个分段按钮 + 一行说明要占约 50px 高度，直接挤压棋盘；现在嵌进
-/// 状态行右侧，模式说明（含模式 2 的可见性提示）改由 tooltip 承载。
+/// 嵌在状态行右侧，模式说明改由 tooltip 承载，不额外占棋盘高度。
 /// ---------------------------------------------------------------------------
 class BattleModeSwitch extends StatelessWidget {
   const BattleModeSwitch({
@@ -64,10 +65,14 @@ class BattleModeSwitch extends StatelessWidget {
 }
 
 /// ---------------------------------------------------------------------------
-/// 模式 1：交替。一次只显示一块 10×10 棋盘，用「敌方 / 我方」标签切换。
-/// 这是移植自 Qt 版 BattleView + TurnBar 的原始版式，后续要优化它只改这个类。
+/// 模式 1：交替。只显示「当前行动方要攻击的那一块海域」，换手时棋盘自然
+/// 切到对方的盘 —— 这就是「交替」的含义。
+///
+/// 这里**不再有敌方 / 我方切换按钮**：双人同设备轮流递手机，对战页一旦能
+/// 看到自己的舰位就会泄密。自己的布局请回主菜单点 Player 1 / Player 2 查看。
+/// 去掉按钮后棋盘区不需要任何额外控件，只剩一行 10px 的小标签。
 /// ---------------------------------------------------------------------------
-class AlternatingBoardView extends StatefulWidget {
+class AlternatingBoardView extends StatelessWidget {
   const AlternatingBoardView({
     super.key,
     required this.attacker,
@@ -80,24 +85,17 @@ class AlternatingBoardView extends StatefulWidget {
   final BattleCellTap onCellTap;
 
   @override
-  State<AlternatingBoardView> createState() => _AlternatingBoardViewState();
-}
-
-class _AlternatingBoardViewState extends State<AlternatingBoardView> {
-  BattleBoardView _view = BattleBoardView.enemy;
-
-  @override
   Widget build(BuildContext context) {
-    final Side defender = otherSide(widget.attacker);
-    final Side owner =
-        _view == BattleBoardView.enemy ? defender : widget.attacker;
-
+    final Side target = otherSide(attacker);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        // 只用一个小按钮显示 / 切换当前海域，把省下的高度全留给棋盘。
-        Center(child: _viewToggle()),
-        const SizedBox(height: 4),
+        Text(
+          '攻击目标 · ${sideTitle(target)} 海域',
+          textAlign: TextAlign.center,
+          style: const TextStyle(fontSize: 10, color: AppColors.muted),
+        ),
+        const SizedBox(height: 2),
         Expanded(
           child: Padding(
             // 左右留白收到 8，坐标标签也收窄，棋盘边长尽量贴满屏宽。
@@ -107,8 +105,8 @@ class _AlternatingBoardViewState extends State<AlternatingBoardView> {
                 aspectRatio: 1.0,
                 child: BoardGrid(
                   labelWidth: 14,
-                  visualFor: (Coord c) => widget.visualFor(owner, c),
-                  onCellTap: (Coord c) => widget.onCellTap(owner, c),
+                  visualFor: (Coord c) => visualFor(target, c),
+                  onCellTap: (Coord c) => onCellTap(target, c),
                 ),
               ),
             ),
@@ -117,52 +115,15 @@ class _AlternatingBoardViewState extends State<AlternatingBoardView> {
       ],
     );
   }
-
-  /// 显示当前看的是谁的海域，点一下切到另一块。
-  Widget _viewToggle() {
-    final bool enemy = _view == BattleBoardView.enemy;
-    return Tooltip(
-      message: enemy
-          ? '当前：敌方海域（可点）· 点击切换到我方海域'
-          : '当前：我方海域（只读）· 点击切换到敌方海域',
-      child: SizedBox(
-        height: 24,
-        child: OutlinedButton(
-          onPressed: () => setState(() => _view = enemy
-              ? BattleBoardView.own
-              : BattleBoardView.enemy),
-          style: OutlinedButton.styleFrom(
-            foregroundColor: enemy ? AppColors.sealRed : AppColors.inkSoft,
-            minimumSize: const Size(0, 24),
-            padding: const EdgeInsets.symmetric(horizontal: 8),
-            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            side: const BorderSide(color: AppColors.hairline),
-            shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12)),
-            textStyle: const TextStyle(
-                fontSize: 10, fontWeight: FontWeight.w600),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              Icon(enemy ? Icons.gps_fixed : Icons.lock_outline, size: 12),
-              const SizedBox(width: 4),
-              Text(enemy ? '敌方海域' : '我方海域'),
-              const SizedBox(width: 2),
-              const Icon(Icons.swap_horiz, size: 12),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
 }
 
 /// ---------------------------------------------------------------------------
-/// 模式 2：同屏。敌方海域（可点）与我方海域（只读）两块棋盘同时显示。
-/// 沿用模式 1 完全相同的 `_visual` 规则：敌方未揭开的格子一律隐藏，
-/// 我方显示自己的舰位 —— 因此同屏时双方舰位彼此可见，后续优化可在此
-/// 单独加遮挡 / 交接等机制，不影响模式 1。
+/// 模式 2：同屏。两块棋盘都是「攻击记录盘」——一块是 P1 打 P2 海域的结果，
+/// 另一块是 P2 打 P1 海域的结果，各自只显示已揭开的落空 / 命中 / 击沉。
+///
+/// 因此既保留了「双方地图同屏」的版式，又彻底不显示任何一方的舰位：
+/// 未揭开的格子一律隐藏舰位，任何一位玩家都看不到对方的布阵。
+/// 当前行动方对应的那块盘可开火，另一块只读。
 /// ---------------------------------------------------------------------------
 class DualBoardView extends StatelessWidget {
   const DualBoardView({
@@ -180,34 +141,35 @@ class DualBoardView extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (BuildContext context, BoxConstraints constraints) {
-        final Side defender = otherSide(attacker);
-        final Widget enemy = _panel(
-          title: '${sideTitle(defender)} 海域 · 可点',
-          owner: defender,
+        final Side target = otherSide(attacker);
+        // 当前可点的盘放前面（竖屏在上、横屏在左），顺手。
+        final Widget active = _panel(
+          title: '${_shortSide(attacker)} 攻击 · ${_shortSide(target)} 海域',
+          owner: target,
           interactive: true,
         );
-        final Widget own = _panel(
-          title: '${sideTitle(attacker)} 海域 · 只读',
+        final Widget passive = _panel(
+          title: '${_shortSide(target)} 攻击 · ${_shortSide(attacker)} 海域',
           owner: attacker,
           interactive: false,
         );
 
         return Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 8),
           child: useSideBySideDual(constraints.maxWidth, constraints.maxHeight)
               ? Row(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: <Widget>[
-                    Expanded(child: enemy),
+                    Expanded(child: active),
                     const SizedBox(width: 8),
-                    Expanded(child: own),
+                    Expanded(child: passive),
                   ],
                 )
               : Column(
                   children: <Widget>[
-                    Expanded(child: enemy),
+                    Expanded(child: active),
                     const SizedBox(height: 8),
-                    Expanded(child: own),
+                    Expanded(child: passive),
                   ],
                 ),
         );
@@ -275,6 +237,14 @@ class DualBoardView extends StatelessWidget {
                 fontSize: 11,
                 fontWeight: FontWeight.w700,
               ),
+            ),
+          ),
+          Text(
+            interactive ? '可开火' : '只读',
+            style: TextStyle(
+              color: interactive ? AppColors.sealRed : AppColors.muted,
+              fontSize: 9,
+              fontWeight: FontWeight.w600,
             ),
           ),
         ],

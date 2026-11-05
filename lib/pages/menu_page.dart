@@ -63,6 +63,16 @@ class MenuPage extends StatelessWidget {
             textStyle: const TextStyle(
                 fontSize: 16, fontWeight: FontWeight.w700, letterSpacing: 2),
           );
+          final ButtonStyle reset = OutlinedButton.styleFrom(
+            foregroundColor: const Color(0xFFE08A76),
+            backgroundColor: const Color(0x10FFFFFF),
+            side: const BorderSide(color: Color(0x66E08A76)),
+            minimumSize: Size(0, compact ? 44 : 48),
+            shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10)),
+            textStyle:
+                const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+          );
 
           return Stack(
             children: <Widget>[
@@ -182,6 +192,35 @@ class MenuPage extends StatelessWidget {
                               Consumer<GameSession>(
                                 builder: (BuildContext context,
                                     GameSession s, Widget? _) {
+                                  final bool ready = s.bothFleetsReady;
+                                  final bool inBattle =
+                                      s.phase == Phase.battle;
+                                  final bool finished =
+                                      s.phase == Phase.finished;
+                                  final String startLabel = finished
+                                      ? '查看战果'
+                                      : inBattle
+                                          ? '继续对战'
+                                          : '开始对战';
+                                  // 对局已在内存中：直接回到对战页，绝不重新
+                                  // beginBattle，否则会把射击记录清空。
+                                  final VoidCallback? startAction =
+                                      finished || inBattle
+                                          ? () => _openBattle(context)
+                                          : (ready
+                                              ? () {
+                                                  s.beginBattle();
+                                                  _openBattle(context);
+                                                }
+                                              : null);
+                                  final String? hint = finished
+                                      ? '本局已结束 · 可再来一局或重置游戏'
+                                      : inBattle
+                                          ? '对局进行中 · 进度已保留'
+                                          : (ready
+                                              ? null
+                                              : '双方各至少布置一艘舰后即可开战');
+
                                   return Column(
                                     crossAxisAlignment:
                                         CrossAxisAlignment.stretch,
@@ -189,26 +228,17 @@ class MenuPage extends StatelessWidget {
                                     children: <Widget>[
                                       FilledButton(
                                         style: start,
-                                        onPressed: s.bothFleetsReady
-                                            ? () {
-                                                s.beginBattle();
-                                                Navigator.of(context).push(
-                                                  MaterialPageRoute<void>(
-                                                    builder: (_) =>
-                                                        const BattlePage(),
-                                                  ),
-                                                );
-                                              }
-                                            : null,
-                                        child: const Text('开始对战'),
+                                        onPressed: startAction,
+                                        child: Text(startLabel),
                                       ),
-                                      if (!s.bothFleetsReady)
-                                        const Padding(
-                                          padding: EdgeInsets.only(top: 8),
+                                      if (hint != null)
+                                        Padding(
+                                          padding:
+                                              const EdgeInsets.only(top: 8),
                                           child: Text(
-                                            '双方各至少布置一艘舰后即可开战',
+                                            hint,
                                             textAlign: TextAlign.center,
-                                            style: TextStyle(
+                                            style: const TextStyle(
                                                 color: _textFaint,
                                                 fontSize: 11),
                                           ),
@@ -245,17 +275,32 @@ class MenuPage extends StatelessWidget {
                                             ),
                                           ),
                                         ),
-                                      OutlinedButton(
-                                        style: glass,
-                                        onPressed: () {
-                                          Navigator.of(context).push(
-                                            MaterialPageRoute<void>(
-                                              builder: (_) =>
-                                                  const RulesPage(),
+                                      Row(
+                                        children: <Widget>[
+                                          Expanded(
+                                            child: OutlinedButton(
+                                              style: glass,
+                                              onPressed: () {
+                                                Navigator.of(context).push(
+                                                  MaterialPageRoute<void>(
+                                                    builder: (_) =>
+                                                        const RulesPage(),
+                                                  ),
+                                                );
+                                              },
+                                              child: const Text('规则说明'),
                                             ),
-                                          );
-                                        },
-                                        child: const Text('规则说明'),
+                                          ),
+                                          const SizedBox(width: 8),
+                                          Expanded(
+                                            child: OutlinedButton(
+                                              style: reset,
+                                              onPressed: () =>
+                                                  _confirmReset(context, s),
+                                              child: const Text('重置游戏'),
+                                            ),
+                                          ),
+                                        ],
                                       ),
                                     ],
                                   );
@@ -263,7 +308,7 @@ class MenuPage extends StatelessWidget {
                               ),
                               SizedBox(height: compact ? 12 : 18),
                               const Text(
-                                '双人同设备 · 轮流把手机递给对方',
+                                '双人同设备 · 对战页不显示己方舰位',
                                 textAlign: TextAlign.center,
                                 style: TextStyle(
                                     color: _textFaint, fontSize: 11),
@@ -281,6 +326,49 @@ class MenuPage extends StatelessWidget {
         },
       ),
     );
+  }
+
+  static void _openBattle(BuildContext context) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => const BattlePage()),
+    );
+  }
+
+  /// 重置游戏：清空内存中的双方布局与整局进度，回到刚打开 App 的状态。
+  /// 不做磁盘存档，退出 App 本来就是全新一局。
+  Future<void> _confirmReset(
+      BuildContext context, GameSession session) async {
+    final bool? confirmed = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext dlg) => AlertDialog(
+        title: const Text('重置游戏'),
+        content: const Text(
+            '将清空双方棋盘布局、对局进度与所有射击记录，\n'
+            '回到刚打开软件时的状态。此操作不可撤销。'),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(dlg).pop(false),
+            child: const Text('取消'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+                backgroundColor: AppColors.sealRed),
+            onPressed: () => Navigator.of(dlg).pop(true),
+            child: const Text('确认重置'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    session.resetGame();
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('已重置：双方布局与对局进度已清空'),
+          duration: Duration(seconds: 2),
+        ),
+      );
+    }
   }
 }
 

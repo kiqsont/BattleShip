@@ -1,9 +1,12 @@
 /// 对战页的两种版式（模式 1 / 模式 2）。
 ///
 /// 两种模式**共用同一套对局状态与射击规则**（GameSession、开火 / 齐射 / 换手），
-/// 差别只在「棋盘怎么摆、怎么给两位玩家看」：
-/// - [BattleLayoutMode.alternating]：一次只显示一块棋盘，用「敌方 / 我方」标签切换；
-/// - [BattleLayoutMode.dual]：两块棋盘同时显示在屏幕上。
+/// 差别只在「棋盘怎么摆」：
+/// - [BattleLayoutMode.alternating]：一次只显示一块棋盘，随换手自动切到新的攻击目标；
+/// - [BattleLayoutMode.dual]：两块攻击记录盘同时显示在屏幕上。
+///
+/// 重要约定：**对战页不显示任何一方的舰位**。双人同设备轮流递手机，若能看到
+/// 自己的布局就会泄密；想查看自己的舰队，请返回主菜单点 Player 1 / Player 2。
 ///
 /// 这个枚举刻意放在 core、不依赖 Flutter：后续无论在菜单、设置页还是对战页里
 /// 选择模式，都可以直接复用，并作为 `BattlePage.initialMode` 传进去。
@@ -18,22 +21,12 @@ extension BattleLayoutModeInfo on BattleLayoutMode {
       ? '模式1 · 交替'
       : '模式2 · 同屏';
 
-  /// 切换条下方的一行说明。
+  /// 长按切换按钮时显示的说明。
   String get hint => this == BattleLayoutMode.alternating
-      ? '单棋盘 · 敌方 / 我方切换，轮流递手机'
-      : '双棋盘 · 双方海域同屏，舰位彼此可见';
+      ? '单棋盘 · 只显示当前攻击目标，随换手自动交替'
+      : '双棋盘 · 两位玩家的攻击记录同屏，均不显示舰位';
 
   BattleLayoutMode get toggled => this == BattleLayoutMode.alternating
       ? BattleLayoutMode.dual
       : BattleLayoutMode.alternating;
-}
-
-/// 模式 1 中，当前那块棋盘显示谁的海域。
-/// 这是「交替」模式内部的视图状态，与对局状态无关。
-enum BattleBoardView { enemy, own }
-
-extension BattleBoardViewInfo on BattleBoardView {
-  String get label => this == BattleBoardView.enemy
-      ? '敌方海域 · 可点'
-      : '我方海域 · 只读';
 }

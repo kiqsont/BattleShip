@@ -100,6 +100,9 @@ class _PlacementPageState extends State<PlacementPage> {
   Widget build(BuildContext context) {
     final GameSession session = context.watch<GameSession>();
     final Board board = session.board(widget.side);
+    // 对局一旦开始，布局就是「只读查看」：双人同设备不能在对战中改舰位，
+    // 也不能让对手借这个页面看到自己的布阵。返回主菜单可继续对战。
+    final bool readOnly = session.phase != Phase.placement;
 
     return Scaffold(
       body: Container(
@@ -118,19 +121,32 @@ class _PlacementPageState extends State<PlacementPage> {
               final PaletteLayout layout = plan.layout;
 
               final Widget grid = BoardGrid(
-                visualFor: (Coord c) => _visualFor(board, c),
+                visualFor: (Coord c) => _visualFor(board, c, readOnly),
                 labelWidth: label,
-                cellOverlayBuilder: (BuildContext ctx, Coord c) =>
-                    _cellOverlay(ctx, session, board, c),
+                // 只读时不叠加任何 DragTarget / GestureDetector，棋盘完全不可点。
+                cellOverlayBuilder: readOnly
+                    ? null
+                    : (BuildContext ctx, Coord c) =>
+                        _cellOverlay(ctx, session, board, c),
               );
               final Widget palette = _palette(session, board, compact, layout);
 
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
-                  _topBar(board, compact, top),
+                  _topBar(board, compact, top, readOnly),
                   SizedBox(height: gap),
-                  if (layout == PaletteLayout.sidebar)
+                  // 只读查看不需要舰种面板：棋盘占满剩余空间，底部只留
+                  // 一条固定 36px 的信息条，既不会溢出，棋盘也更大。
+                  if (readOnly) ...<Widget>[
+                    Expanded(
+                      child: Padding(
+                        padding: EdgeInsets.all(pad),
+                        child: Center(child: grid),
+                      ),
+                    ),
+                    SizedBox(height: 36, child: _readOnlyBar(board)),
+                  ] else if (layout == PaletteLayout.sidebar)
                     Expanded(
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -163,7 +179,7 @@ class _PlacementPageState extends State<PlacementPage> {
     );
   }
 
-  Widget _topBar(Board board, bool compact, double height) {
+  Widget _topBar(Board board, bool compact, double height, bool readOnly) {
     return SizedBox(
       height: height,
       child: Row(
@@ -189,7 +205,7 @@ class _PlacementPageState extends State<PlacementPage> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
                   Text(
-                    '${sideTitle(widget.side)} 布阵 · 已放 '
+                    '${sideTitle(widget.side)} ${readOnly ? '布局' : '布阵'} · 已放 '
                     '${board.ships.length}/${totalShipCount()} 艘',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -201,13 +217,15 @@ class _PlacementPageState extends State<PlacementPage> {
                     ),
                   ),
                   Text(
-                    _movingHead != null
-                        ? '已选中一艘：点新位置移动，或点「收回」'
-                        : '方向 ${directionLabel(_direction)} · 拖按钮落子 / 拖舰体换位 · 长按收回',
+                    readOnly
+                        ? '对局进行中 · 仅供查看，不能改动布局'
+                        : (_movingHead != null
+                            ? '已选中一艘：点新位置移动，或点「收回」'
+                            : '方向 ${directionLabel(_direction)} · 拖按钮落子 / 拖舰体换位 · 长按收回'),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      color: _movingHead != null
+                      color: readOnly || _movingHead != null
                           ? AppColors.sealRed
                           : AppColors.muted,
                       fontSize: compact ? 9 : 11,
@@ -243,6 +261,50 @@ class _PlacementPageState extends State<PlacementPage> {
       onClear: () => _clear(session, board),
       onSave: () => Navigator.of(context).pop(),
       onRecall: () => _recall(session, board),
+    );
+  }
+
+  /// 只读查看页底部的一条紧凑信息栏（固定 36px，绝不挤压棋盘或溢出）。
+  /// 主菜单的 Player 1 / Player 2 入口是查看自己舰队的唯一位置。
+  Widget _readOnlyBar(Board board) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 10),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: <Widget>[
+            const Icon(Icons.lock_outline,
+                size: 14, color: AppColors.muted),
+            const SizedBox(width: 6),
+            Flexible(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  '布局已锁定 · 已放 ${board.ships.length}/${totalShipCount()} 艘 · '
+                  '被击沉 ${board.sunkCount()} 艘',
+                  style: const TextStyle(
+                      fontSize: 11, color: AppColors.muted),
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            SizedBox(
+              height: 28,
+              child: OutlinedButton(
+                onPressed: () => Navigator.of(context).pop(),
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(0, 28),
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  textStyle: const TextStyle(fontSize: 11),
+                ),
+                child: const Text('返回主菜单'),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -299,7 +361,21 @@ class _PlacementPageState extends State<PlacementPage> {
     );
   }
 
-  CellVisual _visualFor(Board board, Coord c) {
+  CellVisual _visualFor(Board board, Coord c, bool readOnly) {
+    if (readOnly) {
+      // 查看态：显示自己的舰位，以及对方打过的痕迹（落空 / 命中 / 击沉）。
+      // 只读不叠加落点区，因此不会有任何编辑手势。
+      final CellView v = board.view(c);
+      final Direction? head = v.isHead ? v.direction : null;
+      if (!v.resolved) {
+        return v.occupied
+            ? CellVisual(CellKind.ship, headDirection: head)
+            : const CellVisual(CellKind.empty);
+      }
+      if (!v.occupied) return const CellVisual(CellKind.miss);
+      if (v.sunk) return CellVisual(CellKind.sunk, headDirection: head);
+      return const CellVisual(CellKind.hit);
+    }
     final ShipDrag? drag = _drag;
     // 拖动虚影优先于棋盘现状，让重叠 / 越界一眼可见。
     // 新舰用当前方向、已有舰用它自己的方向；落点船头由抓取偏移反推。
