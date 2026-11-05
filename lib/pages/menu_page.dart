@@ -142,11 +142,11 @@ class MenuPage extends StatelessWidget {
                             mainAxisSize: MainAxisSize.min,
                             children: <Widget>[
                               // 封面自带「BATTLE SHIP / 海戰遊戲」美术字，
-                              // 这里只做小号题签；半透明墨色底把它与亮浪花分开。
+                              // 这里只做带底的题签；半透明墨色底把它与亮浪花分开。
                               Center(
                                 child: Container(
                                   padding: const EdgeInsets.symmetric(
-                                      horizontal: 18, vertical: 10),
+                                      horizontal: 22, vertical: 12),
                                   decoration: BoxDecoration(
                                     color: const Color(0xA616130F),
                                     borderRadius: BorderRadius.circular(12),
@@ -169,19 +169,10 @@ class MenuPage extends StatelessWidget {
                                         textAlign: TextAlign.center,
                                         style: TextStyle(
                                           color: AppColors.white,
-                                          fontSize: 14,
-                                          fontWeight: FontWeight.w600,
-                                          letterSpacing: 5,
+                                          fontSize: 24,
+                                          fontWeight: FontWeight.w700,
+                                          letterSpacing: 6,
                                         ),
-                                      ),
-                                      const SizedBox(height: 3),
-                                      const Text(
-                                        '9 SHIPS · 100 CELLS',
-                                        textAlign: TextAlign.center,
-                                        style: TextStyle(
-                                            color: _textFaint,
-                                            fontSize: 10,
-                                            letterSpacing: 2.2),
                                       ),
                                     ],
                                   ),
