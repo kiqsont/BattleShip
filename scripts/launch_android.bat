@@ -141,23 +141,23 @@ if errorlevel 1 (
 )
 
 call :tee "[5/5] BattleShip is open."
-call :tee.
+call :tee ""
 call :tee "      The emulator window should be on the taskbar (Android Emulator)."
 call :tee "      If you do not see it, click the taskbar icon or press Win+Tab."
-call :tee.
+call :tee ""
 call :tee "      Tip: tap START PLACEMENT then RANDOM to fill all 9 ships;"
 call :tee "      press and hold a ship on the board to drag it."
-call :tee.
+call :tee ""
 call :tee "      Run log: %LOGFILE%"
-call :tee.
+call :tee ""
 if not defined NOPAUSE pause
 exit /b 0
 
 :fail
-call :tee.
+call :tee ""
 call :tee "Launch did not complete. See the messages above and the log file:"
 call :tee "  %LOGFILE%"
-call :tee.
+call :tee ""
 if not defined NOPAUSE pause
 exit /b 1
 
