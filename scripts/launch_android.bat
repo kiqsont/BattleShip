@@ -165,7 +165,7 @@ REM ---- helpers ----
 :start_emulator
 REM `start` opens the emulator in its own window, detached from this script's
 REM console, so it keeps running after a double-click (cmd /c) finishes.
-start "" "%EMU%" -avd "%AVD_NAME%" -no-audio -gpu swiftshader_indirect
+start "" "%EMU%" -avd "%AVD_NAME%" -no-audio -gpu swiftshader_indirect -no-snapshot
 goto :eof
 
 :find_device
