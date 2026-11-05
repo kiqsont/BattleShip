@@ -15,8 +15,9 @@ typedef BattleCellTap = void Function(Side owner, Coord c);
 bool useSideBySideDual(double width, double height) => width > height * 1.10;
 
 /// ---------------------------------------------------------------------------
-/// 模式切换条：模式 1（交替）/ 模式 2（同屏）。
-/// 放在对战页状态行下方，对局过程中随时可切换，切换只换布局、不重置对局。
+/// 模式切换：只保留一个尽可能小的胶囊按钮，点击在模式 1 / 模式 2 间循环。
+/// 原先两个分段按钮 + 一行说明要占约 50px 高度，直接挤压棋盘；现在嵌进
+/// 状态行右侧，模式说明（含模式 2 的可见性提示）改由 tooltip 承载。
 /// ---------------------------------------------------------------------------
 class BattleModeSwitch extends StatelessWidget {
   const BattleModeSwitch({
@@ -30,70 +31,33 @@ class BattleModeSwitch extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: <Widget>[
-        Row(
-          children: <Widget>[
-            Expanded(
-              child: _segment(
-                  BattleLayoutMode.alternating, Icons.swap_horiz),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: _segment(BattleLayoutMode.dual, Icons.grid_view),
-            ),
-          ],
-        ),
-        Padding(
-          padding: const EdgeInsets.only(top: 4, left: 2, right: 2),
-          child: Text(
-            mode.hint,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 10, color: AppColors.muted),
+    final bool alternating = mode == BattleLayoutMode.alternating;
+    return Tooltip(
+      message: '切换到 ${mode.toggled.label}\n${mode.hint}',
+      child: SizedBox(
+        height: 24,
+        child: OutlinedButton(
+          onPressed: () => onChanged(mode.toggled),
+          style: OutlinedButton.styleFrom(
+            foregroundColor: AppColors.inkSoft,
+            minimumSize: const Size(0, 24),
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            side: const BorderSide(color: AppColors.hairline),
+            shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12)),
+            textStyle: const TextStyle(
+                fontSize: 10, fontWeight: FontWeight.w600),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Icon(alternating ? Icons.swap_horiz : Icons.grid_view, size: 12),
+              const SizedBox(width: 3),
+              Text(alternating ? '模式1' : '模式2'),
+            ],
           ),
         ),
-      ],
-    );
-  }
-
-  Widget _segment(BattleLayoutMode value, IconData icon) {
-    final bool active = mode == value;
-    const TextStyle text = TextStyle(fontSize: 11, fontWeight: FontWeight.w600);
-    final RoundedRectangleBorder shape = RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(6));
-    final Widget label = Text(value.label, maxLines: 1,
-        overflow: TextOverflow.ellipsis, style: text);
-
-    if (active) {
-      return FilledButton.icon(
-        // 选中项仍保留按压反馈，但无需改变状态。
-        onPressed: () {},
-        icon: Icon(icon, size: 15),
-        label: label,
-        style: FilledButton.styleFrom(
-          backgroundColor: AppColors.ink,
-          foregroundColor: AppColors.white,
-          minimumSize: const Size(0, 34),
-          padding: const EdgeInsets.symmetric(horizontal: 6),
-          textStyle: text,
-          shape: shape,
-        ),
-      );
-    }
-    return OutlinedButton.icon(
-      onPressed: () => onChanged(value),
-      icon: Icon(icon, size: 15),
-      label: label,
-      style: OutlinedButton.styleFrom(
-        foregroundColor: AppColors.inkSoft,
-        minimumSize: const Size(0, 34),
-        padding: const EdgeInsets.symmetric(horizontal: 6),
-        side: const BorderSide(color: AppColors.hairline),
-        textStyle: text,
-        shape: shape,
       ),
     );
   }
@@ -131,24 +95,18 @@ class _AlternatingBoardViewState extends State<AlternatingBoardView> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          child: Row(
-            children: <Widget>[
-              Expanded(child: _tab(BattleBoardView.enemy)),
-              const SizedBox(width: 8),
-              Expanded(child: _tab(BattleBoardView.own)),
-            ],
-          ),
-        ),
-        const SizedBox(height: 8),
+        // 只用一个小按钮显示 / 切换当前海域，把省下的高度全留给棋盘。
+        Center(child: _viewToggle()),
+        const SizedBox(height: 4),
         Expanded(
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12),
+            // 左右留白收到 8，坐标标签也收窄，棋盘边长尽量贴满屏宽。
+            padding: const EdgeInsets.symmetric(horizontal: 8),
             child: Center(
               child: AspectRatio(
                 aspectRatio: 1.0,
                 child: BoardGrid(
+                  labelWidth: 14,
                   visualFor: (Coord c) => widget.visualFor(owner, c),
                   onCellTap: (Coord c) => widget.onCellTap(owner, c),
                 ),
@@ -160,14 +118,43 @@ class _AlternatingBoardViewState extends State<AlternatingBoardView> {
     );
   }
 
-  Widget _tab(BattleBoardView value) {
-    final bool active = _view == value;
-    return active
-        ? FilledButton(onPressed: () {}, child: Text(value.label))
-        : OutlinedButton(
-            onPressed: () => setState(() => _view = value),
-            child: Text(value.label),
-          );
+  /// 显示当前看的是谁的海域，点一下切到另一块。
+  Widget _viewToggle() {
+    final bool enemy = _view == BattleBoardView.enemy;
+    return Tooltip(
+      message: enemy
+          ? '当前：敌方海域（可点）· 点击切换到我方海域'
+          : '当前：我方海域（只读）· 点击切换到敌方海域',
+      child: SizedBox(
+        height: 24,
+        child: OutlinedButton(
+          onPressed: () => setState(() => _view = enemy
+              ? BattleBoardView.own
+              : BattleBoardView.enemy),
+          style: OutlinedButton.styleFrom(
+            foregroundColor: enemy ? AppColors.sealRed : AppColors.inkSoft,
+            minimumSize: const Size(0, 24),
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            side: const BorderSide(color: AppColors.hairline),
+            shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12)),
+            textStyle: const TextStyle(
+                fontSize: 10, fontWeight: FontWeight.w600),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Icon(enemy ? Icons.gps_fixed : Icons.lock_outline, size: 12),
+              const SizedBox(width: 4),
+              Text(enemy ? '敌方海域' : '我方海域'),
+              const SizedBox(width: 2),
+              const Icon(Icons.swap_horiz, size: 12),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }
 
