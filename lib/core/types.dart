@@ -51,18 +51,24 @@ String shipTypeName(ShipType type) {
 /// 船体自 head 沿 direction 延伸 length 格。
 enum Direction { up, down, left, right }
 
-/// 方向按钮文案：与 Qt 版不同，这里直接统一为「船体延伸方向」，
-/// 不再做 Up/Down 文案对调（那是旧版贴图与枚举语义相反留下的 hack）。
+/// 方向按钮文案：按「船头（箭头）朝哪」标，和棋盘上画出来的箭头一致。
+///
+/// 注意：`Direction` 枚举本身是**船体延伸方向**（船体从 head 沿 direction
+/// 延伸），而船头箭头尖端指向其反方向（见 `headTipDirection`，那是 Qt 版
+/// Pixmaps::shipHead 的约定：Down→上、Up→下、Right→左、Left→右）。
+/// 所以文案要把 Up↔Down、Left↔Right 对调——选「↑ 上」时船头朝上、
+/// 船体向下延伸。早先曾把文案直接写成船体延伸方向，结果按钮写「↑ 向上」
+/// 棋盘却画出朝下的箭头，方向与图标相反（见知识库 §457 的同类坑）。
 String directionLabel(Direction d) {
   switch (d) {
     case Direction.up:
-      return '↑ 向上';
-    case Direction.right:
-      return '→ 向右';
-    case Direction.down:
       return '↓ 向下';
-    case Direction.left:
+    case Direction.right:
       return '← 向左';
+    case Direction.down:
+      return '↑ 向上';
+    case Direction.left:
+      return '→ 向右';
   }
 }
 
