@@ -18,6 +18,8 @@ REM ============================================================
 
 REM ---- CONFIG ----
 set "ANDROID_SDK=D:\Android\android-sdk"
+REM AVD 镜像临时存放在项目内的 avd/ 目录（不入库，程序完工可直接删）
+set "ANDROID_AVD_HOME=%~dp0..\avd"
 set "AVD_NAME=Qt_for_Android_VM"
 set "PACKAGE=com.example.battleship.battleship_app"
 set "APK=%~dp0..\build\app\outputs\flutter-apk\app-debug.apk"

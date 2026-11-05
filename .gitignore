@@ -8,6 +8,9 @@ build/
 *.log
 *_log.txt
 
+# ---- 临时存放的 Android AVD 镜像（项目内 avd/，完工后可直接删除，不入库）----
+avd/
+
 # ---- Android 自动生成 / 本地配置 ----
 .gradle/
 android/.gradle/
