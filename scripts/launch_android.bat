@@ -121,6 +121,7 @@ if defined NEED_INSTALL (
     goto :fail
   )
   call :do_install
+  if errorlevel 1 goto :fail
 ) else (
   call :tee "[4/5] App already installed, skipping. Use the reinstall flag to force."
 )
@@ -177,7 +178,7 @@ call :tee "[4/5] Installing APK ..."
 set "TRY=0"
 :install_retry
 "%ADB%" install -r "%APK%"
-if not errorlevel 1 goto :install_ok
+if not errorlevel 1 exit /b 0
 set /a TRY+=1
 if %TRY% LSS 3 (
   call :tee "        install failed, retrying (%TRY%/3) ..."
@@ -185,9 +186,7 @@ if %TRY% LSS 3 (
   goto :install_retry
 )
 call :tee "[ERROR] APK install failed. Check free space and ADB authorization on the device."
-goto :fail
-:install_ok
-goto :eof
+exit /b 1
 
 :tee
 if "%~1"=="" (
