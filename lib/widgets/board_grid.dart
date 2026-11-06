@@ -11,7 +11,9 @@ enum CellKind {
   ship,
   miss,
   hit,
-  volleyHit,
+  /// 一同扫射打过的格子：统一画灰色圆圈，命中 / 落空 / 击沉一律不区分，
+  /// 圈里只写本轮一共命中几格。
+  volleyCover,
   sunk,
   selected,
   ghostOk,
@@ -22,12 +24,24 @@ enum CellKind {
 /// 船头不是圆角方块，而是 Qt 版 ShipHead.png 里的「箭头」：
 /// 短而宽的三角头 + 一段与船身同宽的矩形柄，尖端指向船体延伸方向的反方向。
 class CellVisual {
-  const CellVisual(this.kind, {this.headDirection});
+  const CellVisual(this.kind,
+      {this.headDirection, this.shipType, this.volleyHits});
 
   final CellKind kind;
 
   /// 非空 = 这一格是船头；值为该舰的 Direction（船体自船头延伸的方向）。
   final Direction? headDirection;
+
+  /// 单发命中 / 已击沉格上要露出的舰型字母（B/C/D/S），对齐 Qt 版单发命中
+  /// 直接贴 B.png / Cruiser.png / D.png / S.png 的做法。
+  /// **一同扫射打过的格子走 volleyCover，永远不传**：它们统一用灰圈遮盖，
+  /// 不显示命中也不暴露舰型。留空时命中格退回纯朱红圆角方块（无字母）。
+  final ShipType? shipType;
+
+  /// volleyCover 圈内的数字：这一轮一同扫射一共命中了几格。
+  /// 只报总数，不报本格结果，因此不会泄露哪格命中。
+  /// 为 null 时只画空圈（旧调用点或数据尚未定稿的兜底）。
+  final int? volleyHits;
 }
 
 /// 船头三角形的尖端方向 = 船体延伸方向的反方向。
@@ -291,23 +305,25 @@ class _BoardPainter extends CustomPainter {
         break;
       case CellKind.sunk:
         _drawHull(canvas, inner, radius, head, AppColors.sealRed);
+        // 击沉 = 船型公开：每格补一个白色舰型字母，与 Qt 版一致。
+        if (visual.shipType != null) {
+          _drawShipLetter(canvas, rect, visual.shipType!, cell * 0.40);
+        }
         break;
       case CellKind.miss:
-        canvas.drawCircle(rect.center, cell * 0.13, fill..color = AppColors.muted);
+        // 未命中：灰色小圆点改成「小的灰色 ×」——两条短斜线交叉，
+        // 总跨度约 0.30 格（与原来的圆点直径相近），线宽随格子缩放，
+        // 圆头笔帽保证模式 2 的小棋盘上也不会细到看不清。
+        _drawMissMark(canvas, rect);
         break;
       case CellKind.hit:
-        canvas.drawCircle(
-            rect.center, cell * 0.22, fill..color = AppColors.sealRed);
+        _drawHitBadge(canvas, rect, visual.shipType, fill);
         break;
-      case CellKind.volleyHit:
-        // 齐射命中只给通用爆点，不暴露舰型。
-        final Path diamond = Path()
-          ..moveTo(rect.center.dx, rect.top + cell * 0.18)
-          ..lineTo(rect.right - cell * 0.18, rect.center.dy)
-          ..lineTo(rect.center.dx, rect.bottom - cell * 0.18)
-          ..lineTo(rect.left + cell * 0.18, rect.center.dy)
-          ..close();
-        canvas.drawPath(diamond, fill..color = AppColors.sealRed);
+      case CellKind.volleyCover:
+        // 一同扫射打过的格子：统一的灰色空心圆圈（「圈圈」）。
+        // 不论这一格是命中、击沉还是落空，都画成同一个样子；
+        // 圈内数字是这一轮一共命中几格，状态行 / 左列也有「击中 n」。
+        _drawVolleyRing(canvas, rect, visual.volleyHits);
         break;
       case CellKind.selected:
         canvas.drawRect(rect, fill..color = const Color(0x33B0382A));
@@ -328,6 +344,99 @@ class _BoardPainter extends CustomPainter {
             const Color(0x99B0382A), AppColors.sealRed);
         break;
     }
+  }
+
+  /// 落空标记：格子正中一个小的灰色 ×（不是圆点）。
+  void _drawMissMark(Canvas canvas, Rect rect) {
+    final double arm = cell * 0.15;
+    final Offset o = rect.center;
+    final Paint cross = Paint()
+      ..color = AppColors.muted
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = math.max(1.4, cell * 0.065)
+      ..strokeCap = StrokeCap.round;
+    canvas.drawLine(o - Offset(arm, arm), o + Offset(arm, arm), cross);
+    canvas.drawLine(o + Offset(-arm, arm), o + Offset(arm, -arm), cross);
+  }
+
+  /// 一同扫射的遮盖图：灰色空心圆圈 + 圈内本轮命中总数。
+  /// 直径从 0.54 格放大到 0.60 格，好让 0 或两位数的数字也放得下；
+  /// 比落空的小 × 醒目，又不像朱红命中方块那样暗示「打中了」。
+  /// 线宽、字号都随格子缩放，模式 2 的小棋盘也尽量可读；两位数会自动
+  /// 按圈内可用宽度收缩字号，不会顶到圆周。
+  void _drawVolleyRing(Canvas canvas, Rect rect, int? hits) {
+    final Paint ring = Paint()
+      ..color = AppColors.muted
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = math.max(1.4, cell * 0.075);
+    canvas.drawCircle(rect.center, cell * 0.30, ring);
+    if (hits == null || hits < 0) return;
+
+    final String text = '$hits';
+    final double maxWidth = cell * 0.48;
+    // 下限 8px 是给模式 2 的小棋盘留的：那里格子只有约 20px，
+    // 单纯按 0.34 格算出来的数字太细，看不清。
+    double fontSize = math.max(8.0, cell * 0.40);
+    TextPainter tp = _volleyNumberPainter(text, fontSize);
+    if (tp.width > maxWidth) {
+      fontSize *= maxWidth / tp.width;
+      tp = _volleyNumberPainter(text, fontSize);
+    }
+    tp.paint(
+      canvas,
+      rect.center -
+          Offset(tp.width / 2, tp.height / 2) +
+          Offset(0, fontSize * 0.04),
+    );
+  }
+
+  TextPainter _volleyNumberPainter(String text, double fontSize) {
+    return TextPainter(
+      text: TextSpan(
+        text: text,
+        style: TextStyle(
+          // 比灰圈更深的墨灰，小棋盘上也能看清；不用朱红，避免暗示「这格命中」。
+          color: AppColors.inkSoft,
+          fontSize: fontSize,
+          fontWeight: FontWeight.w800,
+          height: 1.0,
+        ),
+      ),
+      textAlign: TextAlign.center,
+      textDirection: TextDirection.ltr,
+    )..layout();
+  }
+
+  /// 单发命中：朱红**圆角正方形**（原先是朱红圆）+ 白色舰型字母。
+  /// 边长沿用旧圆的直径（rect 内缩 0.12 格 → 0.76 格），四边与网格线留白；
+  /// 圆角半径 0.20 格，与船体 / 已击沉的圆角块同一套视觉语言，
+  /// 但比它们更圆一点，仍能和「整艘舰公开」的击沉块区分。
+  /// PC 端是白底黑字贴图，移动端保持朱红命中语义，用白字反白。
+  /// [type] 为空（例如旧调用点）时退回纯朱红圆角方块。
+  void _drawHitBadge(
+      Canvas canvas, Rect rect, ShipType? type, Paint fill) {
+    final RRect badge = RRect.fromRectAndRadius(
+      rect.deflate(cell * 0.12),
+      Radius.circular(cell * 0.20),
+    );
+    canvas.drawRRect(badge, fill..color = AppColors.sealRed);
+    if (type != null) _drawShipLetter(canvas, rect, type, cell * 0.46);
+  }
+
+  /// 在格子正中写 B / C / D / S。字号随格子缩放，模式 2 的小棋盘也尽量可读。
+  void _drawShipLetter(
+      Canvas canvas, Rect rect, ShipType type, double fontSize) {
+    _drawText(
+      canvas,
+      shipTypeLetter(type),
+      rect.center + Offset(0, fontSize * 0.06),
+      TextStyle(
+        color: AppColors.white,
+        fontSize: fontSize,
+        fontWeight: FontWeight.w900,
+        height: 1.0,
+      ),
+    );
   }
 
   /// 船身仍是圆角方块；船头换成原版的短宽箭头（三角头 + 矩形柄）。

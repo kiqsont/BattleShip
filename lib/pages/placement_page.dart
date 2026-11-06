@@ -369,9 +369,19 @@ class _PlacementPageState extends State<PlacementPage> {
             ? CellVisual(CellKind.ship, headDirection: head)
             : const CellVisual(CellKind.empty);
       }
+      // 对手用「一同扫射」打过的格子同样整片盖住：这里也不泄露哪格命中，
+      // 圈里依旧只写本轮命中总数。
+      if (v.volley) {
+        return CellVisual(CellKind.volleyCover,
+            volleyHits: v.volleyHits >= 0 ? v.volleyHits : null);
+      }
       if (!v.occupied) return const CellVisual(CellKind.miss);
-      if (v.sunk) return CellVisual(CellKind.sunk, headDirection: head);
-      return const CellVisual(CellKind.hit);
+      // 只读页同样显示被打中格子的舰型字母，与对战页的绘制规则保持一致。
+      if (v.sunk) {
+        return CellVisual(CellKind.sunk,
+            headDirection: head, shipType: v.type);
+      }
+      return CellVisual(CellKind.hit, shipType: v.type);
     }
     final ShipDrag? drag = _drag;
     // 拖动虚影优先于棋盘现状，让重叠 / 越界一眼可见。
@@ -406,6 +416,8 @@ class _PlacementPageState extends State<PlacementPage> {
     return CellVisual(
       v.sunk ? CellKind.sunk : CellKind.ship,
       headDirection: v.isHead ? v.direction : null,
+      // 布阵阶段只画黑色舰体；万一沿用上一局的已击沉痕迹才补舰型字母。
+      shipType: v.sunk ? v.type : null,
     );
   }
 

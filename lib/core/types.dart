@@ -48,6 +48,24 @@ String shipTypeName(ShipType type) {
   }
 }
 
+/// 命中格上显示的舰型代号。对应 Qt 版 `resources/Image/` 里的
+/// B.png / Cruiser.png / D.png / S.png —— PC 端单发命中直接把对应字母贴在格子上，
+/// 让人一眼看出打中的是哪种舰；移动端原先只画通用朱红标记（现为朱红圆角方块），
+/// 把这层信息丢了，所以命中格要补上字母。
+/// B = 战舰(4格)、C = 巡洋舰(3格)、D = 驱逐舰(2格)、S = 潜水艇(1格)。
+String shipTypeLetter(ShipType type) {
+  switch (type) {
+    case ShipType.battleship:
+      return 'B';
+    case ShipType.cruiser:
+      return 'C';
+    case ShipType.destroyer:
+      return 'D';
+    case ShipType.submarine:
+      return 'S';
+  }
+}
+
 /// 船体自 head 沿 direction 延伸 length 格。
 enum Direction { up, down, left, right }
 

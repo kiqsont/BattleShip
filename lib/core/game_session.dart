@@ -4,7 +4,11 @@
 /// 规则（Battle Ship.docx）：
 /// - 每回合攻击的是「对方」海域；
 /// - 击沉才累积扫射次数，命中不算；
-/// - 一次「一同扫射」覆盖 5 格，命中后不显示具体船型，除非该舰被击沉。
+/// - 单发命中即公开该格舰型（UI 上标 B/C/D/S，与 Qt 版贴图一致）；
+/// - 一次「一同扫射」覆盖 5 格：打过的格子一律用统一灰色圆圈盖住，
+///   看不出哪格命中、也不显示舰型；本轮命中总数写在圈内，界面另有
+///   「击中 n」提示（对齐 Qt 版 TurnBar）；
+/// - 一次使用的扫射次数不能超过已累积的额度，超额直接拒绝、不允许开火。
 import 'package:flutter/foundation.dart';
 
 import 'board.dart';
@@ -27,10 +31,6 @@ class GameSession extends ChangeNotifier {
   final List<int> _remaining = List<int>.filled(kSideCount, 0);
   final List<List<Coord>> _selected = <List<Coord>>[<Coord>[], <Coord>[]];
 
-  /// 整局中被齐射命中过的格子（按棋盘归属方索引）。
-  /// 规则要求：齐射命中只显示通用爆点，不暴露舰型；只有该舰被击沉才显示船型。
-  final List<Set<int>> _volleyHits = <Set<int>>[<int>{}, <int>{}];
-
   Phase phase = Phase.placement;
   Side current = Side.player1;
   Side? winner;
@@ -42,9 +42,6 @@ class GameSession extends ChangeNotifier {
 
   /// 双方都至少布置了一艘舰才允许开战，避免空棋盘无限换手。
   bool get bothFleetsReady => _boards.every((Board b) => b.ships.isNotEmpty);
-
-  bool isVolleyHit(Side boardOwner, Coord c) =>
-      _volleyHits[sideIndex(boardOwner)].contains(c.flatIndex);
 
   void _resetRuntime(Side side) {
     final int i = sideIndex(side);
@@ -63,9 +60,9 @@ class GameSession extends ChangeNotifier {
 
   void beginBattle() {
     for (int i = 0; i < kSideCount; i++) {
+      // clearResolutions 会一并清掉每格的齐射遮盖标记。
       _boards[i].clearResolutions();
       _resetRuntime(sideOf(i));
-      _volleyHits[i].clear();
     }
     winner = null;
     current = Side.player1;
@@ -83,13 +80,11 @@ class GameSession extends ChangeNotifier {
   /// 重置游戏（纯内存）：两块棋盘、射击记录、扫射额度与胜负全部清空，
   /// 回到刚打开 App 的状态。进度不做持久化，退出 App 本来就是全新一局。
   void resetGame() {
+    // Board.clear() 连舰位、揭开状态与齐射遮盖一起清空。
     for (final Side side in Side.values) {
       board(side).clear();
     }
     _resetAllRuntime();
-    for (final Set<int> hits in _volleyHits) {
-      hits.clear();
-    }
     winner = null;
     current = Side.player1;
     phase = Phase.placement;
@@ -139,15 +134,14 @@ class GameSession extends ChangeNotifier {
   }
 
   /// 瞄准：volleys 为要使用的扫射次数，内部按 kCellsPerVolley 换算格数。
+  /// 次数必须落在 [1, 当前额度] 内：**超额直接拒绝**（不再静默夹到额度），
+  /// 这样界面上「数值大于扫射次数」时既不能瞄准、也不能开火。
   bool armVolley(Side attacker, int volleys) {
     final int i = sideIndex(attacker);
     if (phase != Phase.battle || attacker != current) return false;
-    if (_credits[i] <= 0 || volleys <= 0) return false;
+    if (_credits[i] <= 0 || volleys <= 0 || volleys > _credits[i]) return false;
 
-    int target = volleys * kCellsPerVolley;
-    final int maxCells = _credits[i] * kCellsPerVolley;
-    if (target > maxCells) target = maxCells;
-
+    final int target = volleys * kCellsPerVolley;
     _armed[i] = true;
     _target[i] = target;
     _remaining[i] = target;
@@ -193,17 +187,22 @@ class GameSession extends ChangeNotifier {
     }
     final Side defender = otherSide(attacker);
     final int cost = volleyCost(attacker);
+    // 第三道保险：任何绕过 UI 的超额请求都不扣额度、不开火。
+    if (cost <= 0 || cost > _credits[i]) return const VolleyOutcome();
     _credits[i] -= cost;
 
     final Board target = _boards[sideIndex(defender)];
     final List<Coord> selected = List<Coord>.from(_selected[i]);
     int hits = 0;
     for (final Coord c in selected) {
-      if (target.shoot(c) != ShotResult.miss) {
-        hits += 1;
-        _volleyHits[sideIndex(defender)].add(c.flatIndex);
-      }
+      // shootVolley 给每一格（命中 / 落空 / 击沉）打同一个遮盖标记：
+      // 界面只看这个标记画灰圈，绝不会把哪格命中显示出来。
+      final ShotResult r = target.shootVolley(c);
+      if (r == ShotResult.hit || r == ShotResult.sunk) hits += 1;
     }
+    // 本轮命中总数写进这一轮每个灰圈（只报总数，仍不泄露哪格命中）。
+    // 历史轮次的数字不改写，棋盘上可同时看到多轮各自的命中数。
+    target.markVolleyHits(selected, hits);
 
     _armed[i] = false;
     _target[i] = 0;

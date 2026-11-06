@@ -21,16 +21,21 @@ import '../widgets/board_grid.dart';
 /// 两个视图共用同一套 `visualFor` / `onCellTap` 回调和同一个 [GameSession]，
 /// 因此切换模式只改变布局，不会重置对局、选点或扫射状态。
 /// 状态信息的排布按模式区分：
-/// - 模式 1：棋盘受屏幕**宽度**限制，状态行横放在顶部最省地方（含眼睛按钮）；
-/// - 模式 2：两块棋盘受**高度**限制，把「谁行动 / 模式 / 扫射次数 / 次数步进 /
-///   瞄准 / 开火 / 取消」全部收成**左侧一竖列**与棋盘并排；顶部状态行和底部
-///   动作栏都不渲染，两整行的高度全部让给棋盘，棋盘因此达到最大。
+/// - 模式 1：棋盘受屏幕**宽度**限制，状态行横放在顶部最省地方（含眼睛按钮、
+///   齐射后的「击中 n」）；
+/// - 模式 2：两块棋盘受**高度**限制，把「谁行动 / 模式 / 扫射次数 / 击中 n /
+///   次数步进 / 瞄准 / 开火 / 取消」全部收成**左侧一竖列**与棋盘并排；顶部
+///   状态行和底部动作栏都不渲染，两整行的高度全部让给棋盘，棋盘因此达到最大。
 /// 对战页一律不显示未揭开的黑色舰位。模式 1 的「眼睛按钮」**只有长按（按住
 /// 不放）才生效**，把攻击记录盘从「对方海域」切到「当前行动方自己的海域」，
-/// 松手立刻恢复；单击没有任何效果。两态都只画红色命中 / 灰色落空 /
-/// 已击沉的公开船型；想看自己完整的黑色舰队，请回主菜单 Player 1 / Player 2。
+/// 松手立刻恢复；单击没有任何效果。两态都只画红色命中（带 B/C/D/S 舰型字母）/
+/// 灰色落空 / 已击沉的公开船型；想看自己完整的黑色舰队，请回主菜单
+/// Player 1 / Player 2。一同扫射打过的格子一律盖成灰色圆圈，看不出哪格命中；
+/// 本轮命中总数写在圈里，状态行 / 左竖列同步显示「击中 n」（对齐 Qt 版 TurnBar）。
 /// 查看态不写入任何对局数据；返回主菜单也不重置进度 —— 进度只在本次运行的
 /// 内存里保留，退出 App 即清零。
+/// 「一同扫射」次数步进器的上限恒等于当前行动方已累积的额度：不能调到超过
+/// 可用次数，次数超额时「瞄准 / 开火」都不可用，状态机里也会二次拒绝。
 class BattlePage extends StatefulWidget {
   const BattlePage({
     super.key,
@@ -48,8 +53,28 @@ class BattlePage extends StatefulWidget {
 class _BattlePageState extends State<BattlePage>
     with WidgetsBindingObserver {
   late BattleLayoutMode _mode;
+
+  /// 用户填的「本次用几次扫射」。它只是期望值，真正显示 / 提交时用
+  /// [_volleyCountFor] 夹到当前额度以内 —— 换手、额度清零或消耗后会自动收敛。
   int _volleyCount = 1;
   bool _resultShown = false;
+
+  /// 最近一次「一同扫射」的命中格数与发起方。对应 Qt 版 TurnBar::setHits：
+  /// 这个常驻 label 与棋盘上本轮每个灰圈里的数字是同一个值。
+  /// 下次点格子 / 瞄准 / 取消就清掉；换手后由 [_volleyHitsSide] 兜底隐藏。
+  int? _volleyHits;
+  Side? _volleyHitsSide;
+
+  bool _showVolleyHits(Side attacker, bool armed) =>
+      _volleyHits != null && _volleyHitsSide == attacker && !armed;
+
+  void _clearVolleyHits() {
+    if (_volleyHits == null && _volleyHitsSide == null) return;
+    setState(() {
+      _volleyHits = null;
+      _volleyHitsSide = null;
+    });
+  }
 
   /// 模式 1 的眼睛按钮：**只有长按**才显示己方海域的攻击记录，松手立刻恢复。
   /// 单击完全不生效 —— 按下时只启动一个计时器，没到阈值就抬起不会有任何变化。
@@ -190,6 +215,7 @@ class _BattlePageState extends State<BattlePage>
   }
 
   /// 模式 1 的顶部横排状态行：棋盘宽度受限，这行只占 24px 高度最划算。
+  /// 一同扫射发射后在这里常驻显示「击中 n」，不占棋盘任何空间。
   Widget _statusRow(GameSession s, Side attacker, bool armed) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
@@ -203,6 +229,18 @@ class _BattlePageState extends State<BattlePage>
                 fontWeight: FontWeight.w700),
           ),
           const Spacer(),
+          // 一同扫射的命中数在这里和灰圈里同时报出，棋盘上不显示命中位置。
+          if (_showVolleyHits(attacker, armed))
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: Text(
+                '击中 ${_volleyHits!}',
+                style: const TextStyle(
+                    color: AppColors.sealRed,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700),
+              ),
+            ),
           Text(
             armed
                 ? '已选 ${s.selectedCount(attacker)}/${s.volleyTarget(attacker)}'
@@ -221,8 +259,8 @@ class _BattlePageState extends State<BattlePage>
     );
   }
 
-  /// 模式 2 的左侧竖列：从上往下依次是「谁行动 / 模式 / 扫射次数 / - 1 + /
-  /// 瞄准 / 开火 / 取消」。顶部状态行与底部动作栏都不渲染，省下的两整行高度
+  /// 模式 2 的左侧竖列：从上往下依次是「谁行动 / 模式 / 扫射次数 /（齐射后）
+  /// 击中 n / - 1 + / 瞄准 / 开火 / 取消」。顶部状态行与底部动作栏都不渲染，省下的两整行高度
   /// 全部变成棋盘边长；76px 窄列落在棋盘区原有的留白里，不会遮挡棋盘。
   /// 外层滚动只作小屏 / 字体放大 / 齐射选点多行文本时的兜底，正常不滚动。
   Widget _sideToolbar(BuildContext context, GameSession s, Side attacker,
@@ -256,6 +294,18 @@ class _BattlePageState extends State<BattlePage>
               textAlign: TextAlign.center,
               style: const TextStyle(color: AppColors.inkSoft, fontSize: 11),
             ),
+            if (_showVolleyHits(attacker, armed))
+              Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: Text(
+                  '击中 ${_volleyHits!}',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                      color: AppColors.sealRed,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700),
+                ),
+              ),
             if (armed)
               Padding(
                 padding: const EdgeInsets.only(top: 2),
@@ -267,7 +317,7 @@ class _BattlePageState extends State<BattlePage>
               ),
             const SizedBox(height: 8),
             // 4. 次数步进
-            _volleyStepper(),
+            _volleyStepper(s, attacker, armed, battle),
             const SizedBox(height: 10),
             // 5~7. 三个动作按钮，与模式 1 底部动作栏共用同一套回调
             SizedBox(
@@ -335,7 +385,7 @@ class _BattlePageState extends State<BattlePage>
       ),
       child: Row(
         children: <Widget>[
-          _volleyStepper(),
+          _volleyStepper(s, attacker, armed, battle),
           const SizedBox(width: 6),
           Expanded(child: _aimButton(s, attacker, armed, battle)),
           const SizedBox(width: 6),
@@ -348,25 +398,45 @@ class _BattlePageState extends State<BattlePage>
     );
   }
 
+  /// 本次实际生效的扫射次数：上限恒等于当前可用额度，下限 0（额度为 0 时
+  /// 显示 0）。换手、额度清零或消耗后，不必额外 setState 就会自动收敛，
+  /// 因此界面上永远不可能出现「数值大于扫射次数」。
+  int _volleyCountFor(GameSession s, Side attacker) {
+    final int credits = s.volleyCredits(attacker);
+    return _volleyCount > credits ? credits : _volleyCount;
+  }
+
   /// 「- 1 +」次数步进器，底部栏与左侧竖列共用。
-  Widget _volleyStepper() {
+  /// 只能在「对战中、未瞄准、还有额度」时调整，且 [-] 不低于 1、[+] 不高于
+  /// 当前额度；一旦瞄准就锁住，避免显示值与实际目标格数不一致。
+  Widget _volleyStepper(
+      GameSession s, Side attacker, bool armed, bool battle) {
+    final int credits = s.volleyCredits(attacker);
+    final int count = _volleyCountFor(s, attacker);
+    final bool editable = battle && !armed && credits > 0;
     return Tooltip(
-      message: '扫射次数 · 每次覆盖 $kCellsPerVolley 格 · 仅击沉才得次数',
+      message: credits > 0
+          ? '扫射次数 · 每次覆盖 $kCellsPerVolley 格 · 最多 $credits 次'
+          : '扫射次数 · 每次覆盖 $kCellsPerVolley 格 · 仅击沉才得次数',
       child: SizedBox(
         width: 68,
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            _stepper(Icons.remove, _volleyCount > 1
-                ? () => setState(() => _volleyCount -= 1)
+            _stepper(Icons.remove, editable && count > 1
+                ? () => setState(() => _volleyCount = count - 1)
                 : null),
             SizedBox(
               width: 20,
-              child: Text('$_volleyCount',
+              child: Text('$count',
                   textAlign: TextAlign.center,
-                  style: const TextStyle(fontSize: 13)),
+                  style: TextStyle(
+                      fontSize: 13,
+                      color: credits > 0 ? AppColors.ink : AppColors.muted)),
             ),
-            _stepper(Icons.add, () => setState(() => _volleyCount += 1)),
+            _stepper(Icons.add, editable && count < credits
+                ? () => setState(() => _volleyCount = count + 1)
+                : null),
           ],
         ),
       ),
@@ -374,22 +444,33 @@ class _BattlePageState extends State<BattlePage>
   }
 
   /// 三个动作按钮抽成方法，保证模式 1 底部栏与模式 2 左侧竖列的启用条件
-  /// 完全一致（含查看态拦截），不会两处逻辑走偏。
+  /// 完全一致（含查看态与次数上限拦截），不会两处逻辑走偏。
   Widget _aimButton(GameSession s, Side attacker, bool armed, bool battle) {
+    final int credits = s.volleyCredits(attacker);
+    final int count = _volleyCountFor(s, attacker);
+    final bool withinCredits = count > 0 && count <= credits;
     return _actionButton(
       '瞄准',
-      onPressed: battle && !armed && !_peek && s.volleyCredits(attacker) > 0
-          ? () => s.armVolley(attacker, _volleyCount)
+      onPressed: battle && !armed && !_peek && withinCredits
+          ? () {
+              _clearVolleyHits();
+              s.armVolley(attacker, count);
+            }
           : null,
     );
   }
 
   Widget _fireButton(BuildContext context, GameSession s, Side attacker,
       bool armed, bool battle) {
+    final int credits = s.volleyCredits(attacker);
+    final int count = _volleyCountFor(s, attacker);
+    // 次数大于可用扫射额度时不允许开火（正常路径下步进器已经锁死上限，
+    // 这里与 GameSession.fireVolley 的守卫一起构成第二、第三道保险）。
+    final bool withinCredits = count > 0 && count <= credits;
     return _actionButton(
       '开火',
       filled: true,
-      onPressed: battle && armed && !_peek
+      onPressed: battle && armed && !_peek && withinCredits
           ? () => _fireVolley(context, s, attacker)
           : null,
     );
@@ -399,7 +480,12 @@ class _BattlePageState extends State<BattlePage>
       GameSession s, Side attacker, bool armed, bool battle) {
     return _actionButton(
       '取消',
-      onPressed: battle && armed ? () => s.cancelVolley(attacker) : null,
+      onPressed: battle && armed
+          ? () {
+              _clearVolleyHits();
+              s.cancelVolley(attacker);
+            }
+          : null,
     );
   }
 
@@ -452,7 +538,10 @@ class _BattlePageState extends State<BattlePage>
 
   /// 格子绘制规则由页面统一提供，两种模式共用，且**只画攻击记录**：
   /// 未揭开的格子一律空白（无论这块盘归谁），绝不在对战页暴露任何舰位；
-  /// 只有已打过的格子才显示落空 / 命中 / 击沉，击沉才公开船型。
+  /// 只有已打过的格子才显示落空 / 命中 / 击沉。
+  /// 单发命中与击沉都标出 B/C/D/S 舰型字母（对齐 Qt 版 Hit 贴图）；
+  /// **一同扫射打过的格子整片盖成灰色圆圈**，看不出哪格命中、也不显示舰型；
+  /// 圈里的数字是该轮命中总数，「击中 n」label 报的是同一个数（VolleyCover）。
   /// 想看自己的布局，请回主菜单点 Player 1 / Player 2。
   BattleVisualBuilder _visualBuilder(GameSession s) {
     return (Side owner, Coord c) {
@@ -467,18 +556,26 @@ class _BattlePageState extends State<BattlePage>
         }
         return const CellVisual(CellKind.empty);
       }
-      if (!v.occupied) return const CellVisual(CellKind.miss);
-      if (s.isVolleyHit(owner, c) && !v.sunk) {
-        return const CellVisual(CellKind.volleyHit);
+      // 齐射遮盖优先于一切：命中 / 落空 / 击沉一律画成同一个灰圈，
+      // 圈里只写本轮一共命中几格。
+      if (v.volley) {
+        return CellVisual(CellKind.volleyCover,
+            volleyHits: v.volleyHits >= 0 ? v.volleyHits : null);
       }
-      if (v.sunk) return CellVisual(CellKind.sunk, headDirection: head);
-      return const CellVisual(CellKind.hit);
+      if (!v.occupied) return const CellVisual(CellKind.miss);
+      if (v.sunk) {
+        return CellVisual(CellKind.sunk,
+            headDirection: head, shipType: v.type);
+      }
+      return CellVisual(CellKind.hit, shipType: v.type);
     };
   }
 
   void _onCellTap(BuildContext context, GameSession s, Side owner, Coord c) {
     if (_peek || s.phase != Phase.battle) return;
     if (owner != otherSide(s.current)) return; // 自己的海域不可点
+    // 和 Qt 版 onCellActivated 一样：下一次点格子就撤掉上次的「击中 n」。
+    _clearVolleyHits();
 
     if (s.isVolleyArmed(s.current)) {
       if (!s.toggleSelection(s.current, c)) {
@@ -495,8 +592,20 @@ class _BattlePageState extends State<BattlePage>
 
   void _fireVolley(BuildContext context, GameSession s, Side attacker) {
     if (_peek) return; // 临时查看态不允许顺手开火
+    // 兜底：次数超过可用额度时直接拒绝开火，不给状态机任何机会扣额度。
+    final int count = _volleyCountFor(s, attacker);
+    if (count <= 0 || count > s.volleyCredits(attacker)) {
+      _snack(context, '扫射次数超过可用额度，请重新选择');
+      return;
+    }
     final VolleyOutcome o = s.fireVolley(attacker);
-    _snack(context, '齐射命中 ${o.hits} 格，消耗 ${o.cost} 次扫射');
+    // 常驻 label（对应 Qt 版 TurnBar::setHits）+ 一次性 snack 都只报数字，
+    // 棋盘上 5 格全部盖成带同样数字的灰色圆圈，绝不把命中位置画出来。
+    setState(() {
+      _volleyHits = o.hits;
+      _volleyHitsSide = attacker;
+    });
+    _snack(context, '一同扫射：击中 ${o.hits} 格，消耗 ${o.cost} 次扫射');
     _maybeShowResult(context, s);
   }
 

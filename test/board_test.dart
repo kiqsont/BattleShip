@@ -79,5 +79,65 @@ void main() {
       expect(b.ships.first.hitCount, 0);
       expect(b.allSunk(), isFalse);
     });
+
+    test('shootVolley 给命中与落空打同一个遮盖标记，单发不打', () {
+      final Board b = Board();
+      b.place(ShipType.destroyer, const Coord(5, 5), Direction.right);
+      expect(b.shootVolley(const Coord(0, 0)), ShotResult.miss);
+      expect(b.shootVolley(const Coord(5, 5)), ShotResult.hit);
+      // 界面只读 volley 画灰圈：命中格 / 落空格看起来完全一样。
+      expect(b.view(const Coord(0, 0)).volley, isTrue);
+      expect(b.view(const Coord(5, 5)).volley, isTrue);
+      expect(b.view(const Coord(0, 0)).occupied, isFalse);
+      expect(b.view(const Coord(5, 5)).occupied, isTrue);
+      expect(b.shoot(const Coord(1, 1)), ShotResult.miss);
+      expect(b.view(const Coord(1, 1)).volley, isFalse);
+
+      b.clearResolutions();
+      expect(b.view(const Coord(0, 0)).volley, isFalse);
+      expect(b.view(const Coord(5, 5)).volley, isFalse);
+      b.clear();
+      expect(b.view(const Coord(0, 0)).volley, isFalse);
+    });
+
+    test('markVolleyHits 逐轮记录命中总数，历史轮次互不覆盖', () {
+      final Board b = Board();
+      b.place(ShipType.destroyer, const Coord(5, 5), Direction.right);
+
+      // 第一轮：1 格命中 + 1 格落空 → 两个灰圈里都写 1。
+      final List<Coord> first = <Coord>[
+        const Coord(5, 5),
+        const Coord(0, 0),
+      ];
+      int hits = 0;
+      for (final Coord c in first) {
+        if (b.shootVolley(c) != ShotResult.miss) hits += 1;
+      }
+      b.markVolleyHits(first, hits);
+      expect(hits, 1);
+      expect(b.view(first[0]).volleyHits, 1);
+      expect(b.view(first[1]).volleyHits, 1);
+
+      // 第二轮：全落空 → 两个灰圈里写 0，第一轮的数字保持不变。
+      final List<Coord> second = <Coord>[
+        const Coord(1, 0),
+        const Coord(1, 1),
+      ];
+      for (final Coord c in second) {
+        b.shootVolley(c);
+      }
+      b.markVolleyHits(second, 0);
+      expect(b.view(second[0]).volleyHits, 0);
+      expect(b.view(second[1]).volleyHits, 0);
+      expect(b.view(first[0]).volleyHits, 1);
+      expect(b.view(first[1]).volleyHits, 1);
+
+      // 单发格没有数字；重开一局后所有数字清空。
+      b.shoot(const Coord(2, 2));
+      expect(b.view(const Coord(2, 2)).volleyHits, -1);
+      b.clearResolutions();
+      expect(b.view(first[0]).volleyHits, -1);
+      expect(b.view(first[0]).volley, isFalse);
+    });
   });
 }
