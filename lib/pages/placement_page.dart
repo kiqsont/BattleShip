@@ -62,10 +62,9 @@ class _PlacementPageState extends State<PlacementPage> {
     final double pad = compact ? 4.0 : 10.0;
     final double gap = compact ? 3.0 : 6.0;
     final double top = compact ? 28.0 : 36.0;
-    final double label = compact ? 12.0 : 18.0;
 
-    // 棋盘外围固定占用：坐标标签 + 四周 padding。
-    final double chrome = label + pad * 2;
+    // 棋盘外围固定占用：只剩四周 padding（坐标数字已去掉，不再预留标签带）。
+    final double chrome = pad * 2;
     // 顶部条与间隔之后，留给「棋盘区 + 按钮组」的整体高度。
     final double body = math.max(0.0, height - top - gap);
 
@@ -115,14 +114,12 @@ class _PlacementPageState extends State<PlacementPage> {
               final double pad = compact ? 4.0 : 10.0;
               final double gap = compact ? 3.0 : 6.0;
               final double top = compact ? 28.0 : 36.0;
-              final double label = compact ? 12.0 : 18.0;
               final _LayoutPlan plan = _plan(
                   constraints.maxWidth, constraints.maxHeight, compact);
               final PaletteLayout layout = plan.layout;
 
               final Widget grid = BoardGrid(
                 visualFor: (Coord c) => _visualFor(board, c, readOnly),
-                labelWidth: label,
                 // 只读时不叠加任何 DragTarget / GestureDetector，棋盘完全不可点。
                 cellOverlayBuilder: readOnly
                     ? null

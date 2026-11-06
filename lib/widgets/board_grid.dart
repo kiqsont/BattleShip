@@ -117,7 +117,8 @@ class BoardGrid extends StatelessWidget {
     required this.visualFor,
     this.onCellTap,
     this.onCellLongPress,
-    this.showLabels = true,
+    // 棋盘四周不显示 1~10 坐标数字：格子全部靠点选，数字只占地方。
+    this.showLabels = false,
     this.labelWidth = 20,
     this.cellOverlayBuilder,
   });
@@ -127,7 +128,7 @@ class BoardGrid extends StatelessWidget {
   final ValueChanged<Coord>? onCellLongPress;
   final bool showLabels;
 
-  /// 坐标标签宽度。小屏可收窄到 14，把格子让给棋盘本体。
+  /// 坐标标签宽度，仅在 [showLabels] 为 true 时生效；默认关闭，棋盘满幅绘制。
   final double labelWidth;
   final CellOverlayBuilder? cellOverlayBuilder;
 
