@@ -14,6 +14,34 @@
 
 ---
 
+## Flutter 移动端版本
+
+除了本分支的 Qt 桌面版，仓库还有一个 **Flutter / Dart 移植版**，面向 Android / iOS 双人同设备对战（亦可构建 Web）。玩法与本版完全一致：10 × 10 海域、每方 9 艘舰、击沉攒「一同扫射」、1 次额度打 5 格；视觉同样是墨 / 纸 / 朱红三色。
+
+| | Qt 桌面版（本分支） | Flutter 移动端 |
+| --- | --- | --- |
+| 分支 | `main` | `flutter-mobile`（独立 orphan 分支，**不含任何 Qt 源码、不继承 Qt 提交历史**，只含 Flutter 工程与 `docs/`） |
+| 技术栈 | C++17 + Qt 5 Widgets | Flutter / Dart + `provider`（`ChangeNotifierProvider<GameSession>`） |
+| 平台 | Windows 64 位 | Android / iOS（可构建 Web） |
+| 状态通知 | `GameSession` 的 5 个 Qt signal | `ChangeNotifier.notifyListeners()` + `Consumer` |
+| 进度 | 无存档，本次运行内存保留 | 同样无存档，退出 App 清零；主菜单可「继续对战 / 重置游戏」 |
+
+切换与运行（切分支前请先提交本地改动）：
+
+```bash
+git switch flutter-mobile     # 根目录 README.md 会随之切换成 Flutter 版说明
+flutter pub get
+flutter run
+```
+
+Windows 下另有两个双击即可运行的一键脚本：`scripts/launch_android.bat`（启动模拟器并打开 App）与 `scripts/build_apk.bat`（构建 release APK 到 `dist/`，支持 `debug` / `nopause` 参数）。
+
+Flutter 版在移植后继续演进的界面细节（本 Qt 版没有）：对战页两种版式（模式 1 单盘交替 / 模式 2 双盘同屏，上盘固定 P1、下盘固定 P2 攻击记录）、长按眼睛查看己方被攻击记录、命中格显示 B/C/D/S 舰型字母、落空改为灰色 ×、一同扫射的格子统一盖灰色圆圈并在圈内写「本轮命中总数」（不泄露命中位置）、扫射次数步进不得超过当前额度。
+
+> 环境要求、脚本参数、玩法图例、工程结构与已知限制见 `flutter-mobile` 分支的 `README.md`。两份 README 各自独立，改一份不会同步到另一份。
+
+---
+
 ## 玩法
 
 ### 舰队编制
