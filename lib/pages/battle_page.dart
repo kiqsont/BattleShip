@@ -5,12 +5,15 @@ import 'package:provider/provider.dart';
 
 import '../core/battle_layout.dart';
 import '../core/board.dart';
+import '../core/fleet_summary.dart';
 import '../core/game_session.dart';
 import '../core/rules.dart';
 import '../core/types.dart';
 import '../theme/app_colors.dart';
 import '../widgets/battle_views.dart';
 import '../widgets/board_grid.dart';
+import '../widgets/fleet_status_card.dart';
+import '../widgets/fleet_status_dialog.dart';
 
 /// 对战页外壳：持有「当前用哪种版式」与全部对局交互，棋盘区按模式委派给
 /// 两个彼此独立的视图，方便后续分别优化：
@@ -175,6 +178,9 @@ class _BattlePageState extends State<BattlePage>
                         onCellTap: (Side owner, Coord c) =>
                             _onCellTap(context, s, owner, c),
                         peek: _peek,
+                        // 条卡常驻在棋盘正下方，点它看放大浮窗（见 _fleetCard）。
+                        footer: _fleetCard(context, s),
+                        footerExtent: FleetStatusCard.denseHeight,
                       )
                     : Row(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -330,10 +336,48 @@ class _BattlePageState extends State<BattlePage>
             SizedBox(
                 width: 68,
                 child: _cancelButton(s, attacker, armed, battle)),
+            // 以下属于「战况区」：一条比按钮窄的细横线隔开，间距合计 ≈ 一个
+            // 「瞄准」按钮的高度（16 + 1 + 15 = 32），读起来是操作区的收尾。
+            const SizedBox(height: 16),
+            Container(width: 56, height: 1, color: AppColors.hairline),
+            const SizedBox(height: 15),
+            _fleetMini(context, s),
             const SizedBox(height: 6),
           ],
         ),
       ),
+    );
+  }
+
+  /// 模式 1 的「对局情况」条卡：常驻在棋盘正下方，整张卡都是点击热区。
+  /// 只读快照，取数不触发任何状态变更。
+  Widget _fleetCard(BuildContext context, GameSession s) {
+    return FleetStatusCard(
+      player1: summarizeFleet(s.board(Side.player1)),
+      player2: summarizeFleet(s.board(Side.player2)),
+      current: s.current,
+      onTap: () => _showFleetStatus(context, s),
+    );
+  }
+
+  /// 模式 2 左竖列底部的数字面板：76px 宽画不出条码，只报每方剩余 / 已沉 / 中弹。
+  Widget _fleetMini(BuildContext context, GameSession s) {
+    return FleetStatusMini(
+      player1: summarizeFleet(s.board(Side.player1)),
+      player2: summarizeFleet(s.board(Side.player2)),
+      current: s.current,
+      onTap: () => _showFleetStatus(context, s),
+    );
+  }
+
+  /// 打开「对局情况」放大浮窗。两种模式共用同一份浮窗：轻点遮罩空白处、
+  /// 或浮窗里的「关闭」都能退出，期间棋盘不可点、对局状态一律不动。
+  void _showFleetStatus(BuildContext context, GameSession s) {
+    showFleetStatusDialog(
+      context,
+      player1: summarizeFleet(s.board(Side.player1)),
+      player2: summarizeFleet(s.board(Side.player2)),
+      current: s.current,
     );
   }
 

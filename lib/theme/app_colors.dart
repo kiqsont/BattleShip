@@ -12,6 +12,12 @@ class AppColors {
   static const Color hairline = Color(0x2616130F);
   static const Color white = Color(0xFFFFFFFF);
 
+  /// 条码格描边：55% 墨。比发丝线重，好让 6px 宽的小格在浅底上也看得出边界。
+  static const Color pipLine = Color(0x8C16130F);
+
+  /// 放大浮窗的卡片描边：32% 墨（比发丝线重一档，压得住 45% 墨遮罩）。
+  static const Color overlayLine = Color(0x5216130F);
+
   /// 纸面竖直三段渐变，对应 Qt 版 paintPaper。
   static const LinearGradient paperGradient = LinearGradient(
     begin: Alignment.topCenter,

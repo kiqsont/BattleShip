@@ -105,6 +105,11 @@ class BattleModeSwitch extends StatelessWidget {
 /// 已击沉的公开船型 / 一同扫射的灰色圆圈（圈内是本轮命中总数），
 /// 所有未揭开的黑色舰位一律留白。
 /// 想看自己完整的黑色舰队，请回主菜单点 Player 1 / Player 2（只读查看页）。
+///
+/// 棋盘下方可以挂一块 [footer]（对战页放的是「对局情况」条卡）。挂上后本视图
+/// **先把 footer 的高度从可用高度里扣掉，再让棋盘长成正方形**，两者之间只留
+/// [footerGap]：条卡紧贴棋盘下沿、棋盘尺寸由「高度减条卡」反算，390×844 上仍是
+/// 满宽 374，不会因为多了一张卡就缩水。
 /// ---------------------------------------------------------------------------
 class AlternatingBoardView extends StatelessWidget {
   const AlternatingBoardView({
@@ -113,6 +118,9 @@ class AlternatingBoardView extends StatelessWidget {
     required this.visualFor,
     required this.onCellTap,
     required this.peek,
+    this.footer,
+    this.footerExtent = 0,
+    this.footerGap = 8,
   });
 
   final Side attacker;
@@ -122,6 +130,16 @@ class AlternatingBoardView extends StatelessWidget {
   /// 长按眼睛按钮时为 true：切到「自己海域的攻击记录」。
   final bool peek;
 
+  /// 挂在棋盘正下方的常驻卡片（对战页传「对局情况」条卡）；为空则维持原样。
+  final Widget? footer;
+
+  /// [footer] 的高度上限，用来反算棋盘边长。必须与 footer 的真实高度一致，
+  /// 否则要么棋盘被压小、要么整列溢出。
+  final double footerExtent;
+
+  /// 棋盘与 [footer] 之间的间距。
+  final double footerGap;
+
   @override
   Widget build(BuildContext context) {
     final Side target = otherSide(attacker);
@@ -130,26 +148,47 @@ class AlternatingBoardView extends StatelessWidget {
     return Padding(
       // 左右只留 8，去掉标签与坐标数字后，正方形棋盘贴着可用区域铺满。
       padding: const EdgeInsets.symmetric(horizontal: 8),
-      child: Center(
-        child: AspectRatio(
-          aspectRatio: 1.0,
+      child: LayoutBuilder(
+        builder: (BuildContext context, BoxConstraints constraints) {
+          final double reserved =
+              footer == null ? 0 : footerExtent + footerGap;
+          final double side = math.max(
+            0.0,
+            math.min(constraints.maxWidth, constraints.maxHeight - reserved),
+          );
           // 查看态给棋盘一圈朱红细描边，提示「此刻不是攻击盘」；
           // 描边画在边框内侧，不占布局尺寸，棋盘不会缩水。
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 90),
-            decoration: BoxDecoration(
-              border: Border.all(
-                color: peek ? AppColors.sealRed : Colors.transparent,
-                width: 1.5,
+          final Widget board = SizedBox(
+            width: side,
+            height: side,
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 90),
+              decoration: BoxDecoration(
+                border: Border.all(
+                  color: peek ? AppColors.sealRed : Colors.transparent,
+                  width: 1.5,
+                ),
+              ),
+              child: BoardGrid(
+                visualFor: (Coord c) => visualFor(shown, c),
+                // 查看态点棋盘没有任何反应，回到目标盘才恢复开火。
+                onCellTap: peek ? null : (Coord c) => onCellTap(target, c),
               ),
             ),
-            child: BoardGrid(
-              visualFor: (Coord c) => visualFor(shown, c),
-              // 查看态点棋盘没有任何反应，回到目标盘才恢复开火。
-              onCellTap: peek ? null : (Coord c) => onCellTap(target, c),
+          );
+          if (footer == null) return Center(child: board);
+          return Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                board,
+                SizedBox(height: footerGap),
+                // 条卡与棋盘同宽铺满整行（条卡是表格，不比棋盘窄）。
+                SizedBox(width: constraints.maxWidth, child: footer),
+              ],
             ),
-          ),
-        ),
+          );
+        },
       ),
     );
   }

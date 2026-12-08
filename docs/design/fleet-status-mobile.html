@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>对局情况 · 移动端界面设计稿</title>
+<style>
+  :root{
+    --ink:#16130f; --ink-soft:#3f3932; --muted:#8d857a;
+    --paper:#faf8f2; --paper-deep:#d8d1c2; --seal:#b0382a;
+    --line:rgba(22,19,15,.26); --line-soft:rgba(22,19,15,.12);
+    --sans:"Microsoft YaHei UI","Microsoft YaHei",system-ui,-apple-system,sans-serif;
+    --mono:Consolas,"JetBrains Mono",Menlo,monospace;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;padding:44px 28px 70px;color:var(--ink);font-family:var(--sans);
+    background:
+      radial-gradient(120% 50% at 50% 0%,#fdfcf8 0%,transparent 55%),
+      linear-gradient(180deg,#f4f0e7 0%,#efeae0 100%);
+    -webkit-font-smoothing:antialiased;
+  }
+  .sheet{max-width:1720px;margin:0 auto;}
+  .eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:3px;color:var(--muted);text-transform:uppercase;}
+  h1{font-size:30px;margin:8px 0 10px;letter-spacing:1.6px;font-weight:700;}
+  .lede{font-size:13px;line-height:1.95;color:var(--ink-soft);margin:0;max-width:1180px;}
+  .lede b{font-weight:600;color:var(--ink);}
+
+  .frames{display:flex;flex-wrap:wrap;gap:40px 44px;margin:36px 0 0;}
+  .variant{width:390px;}
+  .variant > header{display:flex;align-items:center;gap:8px;margin-bottom:8px;height:22px;}
+  .vname{font-size:14px;font-weight:700;letter-spacing:.4px;}
+  .vtag{font-family:var(--mono);font-size:10px;letter-spacing:1.4px;color:var(--muted);}
+  .pick{font-size:10px;letter-spacing:1px;color:#faf8f2;background:var(--seal);
+        padding:2px 7px;border-radius:3px;font-weight:600;}
+  .vnote{font-size:11.5px;color:var(--ink-soft);line-height:1.8;margin:10px 0 0;min-height:96px;}
+  .vnote em{font-style:normal;color:var(--seal);font-weight:600;}
+  .vnote b{font-weight:600;color:var(--ink);}
+
+  /* ---------- 手机壳：390×844 逻辑像素 1:1 ---------- */
+  .phone{width:390px;height:844px;position:relative;overflow:hidden;
+         border:1px solid rgba(22,19,15,.22);border-radius:26px;background:var(--paper);}
+  .sbar{height:24px;display:flex;align-items:center;justify-content:space-between;
+        padding:0 18px;font-family:var(--mono);font-size:10.5px;color:var(--ink-soft);}
+  .sbicons{display:flex;align-items:flex-end;gap:3px;}
+  .sbicons i{width:3px;background:var(--ink-soft);border-radius:1px;}
+  .sbicons i:nth-child(1){height:4px;} .sbicons i:nth-child(2){height:6px;}
+  .sbicons i:nth-child(3){height:8px;}
+  .sbicons b{width:15px;height:8px;border:1px solid var(--ink-soft);border-radius:2px;
+        margin-left:3px;position:relative;}
+  .sbicons b::after{content:"";position:absolute;left:1px;top:1px;bottom:1px;width:8px;
+        background:var(--ink-soft);border-radius:1px;}
+  .appbar{height:56px;display:flex;align-items:center;position:relative;flex:none;}
+  .appbar .back{position:absolute;left:8px;width:44px;height:44px;display:flex;align-items:center;justify-content:center;}
+  .appbar .back i{display:block;width:10px;height:10px;border-left:2px solid var(--ink);
+        border-bottom:2px solid var(--ink);transform:rotate(45deg);margin-left:3px;}
+  .appbar .title{width:100%;text-align:center;font-size:19px;font-weight:600;letter-spacing:.6px;}
+  .body{position:absolute;top:80px;left:0;right:0;bottom:0;display:flex;flex-direction:column;
+        background-image:linear-gradient(180deg,#fdfcf8 0%,#faf8f2 55%,#f6f2ea 100%);}
+  .mid{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;}
+
+  /* ---------- 模式 1 顶部状态行 ---------- */
+  .srow{height:28px;flex:none;display:flex;align-items:center;gap:6px;padding:0 10px;}
+  .srow .who{font-size:14px;font-weight:700;color:var(--seal);}
+  .srow .sp{flex:1;}
+  .srow .vol{font-size:12px;color:var(--ink-soft);}
+  .eye{width:28px;height:24px;border:1px solid var(--line);border-radius:12px;
+       display:flex;align-items:center;justify-content:center;flex:none;}
+  .eye svg{width:14px;height:14px;}
+  .mpill{height:24px;border:1px solid var(--line);border-radius:12px;padding:0 6px;flex:none;
+         display:flex;align-items:center;gap:3px;font-size:10px;font-weight:600;color:var(--ink-soft);}
+  .mpill i{font-style:normal;font-size:11px;}
+
+  /* ---------- 棋盘 ---------- */
+  .board{display:grid;grid-template-columns:repeat(10,1fr);grid-template-rows:repeat(10,1fr);
+         border:1px solid var(--ink);background:#fdfcf8;flex:none;}
+  .cell{position:relative;border-right:1px solid rgba(22,19,15,.78);
+        border-bottom:1px solid rgba(22,19,15,.78);}
+  .cell:nth-child(10n){border-right:none;}
+  .b1{width:374px;height:374px;font-size:15px;}
+  .b2{width:314px;height:314px;font-size:13px;}
+  .mark-hit{position:absolute;inset:12%;border-radius:22%;background:var(--seal);
+        color:#fff;font-weight:900;display:flex;align-items:center;justify-content:center;
+        font-size:.94em;line-height:1;font-family:var(--sans);}
+  .mark-miss{position:absolute;inset:0;}
+  .mark-miss::before,.mark-miss::after{content:"";position:absolute;left:50%;top:50%;
+        width:30%;height:2px;background:var(--muted);border-radius:2px;}
+  .mark-miss::before{transform:translate(-50%,-50%) rotate(45deg);}
+  .mark-miss::after{transform:translate(-50%,-50%) rotate(-45deg);}
+  .mark-ring{position:absolute;inset:20%;border:2px solid var(--muted);border-radius:50%;
+        color:var(--ink-soft);font-weight:800;font-family:var(--mono);
+        display:flex;align-items:center;justify-content:center;font-size:.86em;line-height:1;}
+
+  /* ---------- 底部动作栏（模式 1） ---------- */
+  .abar{flex:none;border-top:1px solid var(--line);padding:5px 8px 7px;display:flex;align-items:center;gap:6px;}
+  .stepper{width:68px;display:flex;align-items:center;}
+  .stepper .k{width:24px;height:24px;display:flex;align-items:center;justify-content:center;
+        font-size:14px;color:var(--muted);}
+  .stepper .n{width:20px;text-align:center;font-size:13px;}
+  .gbtn{flex:1;height:30px;border-radius:6px;border:1px solid var(--line);
+        display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;color:var(--ink);}
+  .gbtn.fill{background:var(--seal);border-color:var(--seal);color:#fff;}
+
+  /* ---------- 舰队表格：条卡与浮窗共用一套行骨架 ---------- */
+  .report{width:374px;flex:none;padding:7px 10px 8px;border-radius:6px;
+        border:1px solid var(--line);background:#fdfcf8;}
+  .rp-top{display:flex;align-items:center;justify-content:space-between;height:16px;}
+  .rp-title{font-size:13px;font-weight:700;letter-spacing:1.2px;display:flex;align-items:center;gap:3px;}
+  .chev{font-style:normal;color:var(--ink-soft);font-size:13px;line-height:1;font-weight:400;}
+  .rp-live{display:flex;align-items:center;gap:4px;font-size:9.5px;font-weight:700;
+        letter-spacing:.6px;color:var(--seal);font-family:var(--mono);}
+  .rp-live i{width:5px;height:5px;border-radius:50%;background:var(--seal);display:block;}
+
+  .grid{display:grid;grid-template-columns:var(--cols);align-items:center;}
+  .hd{font-family:var(--mono);font-size:9px;letter-spacing:1.6px;color:var(--muted);
+        font-weight:600;height:12px;display:flex;align-items:center;}
+  .hd + .hd{border-left:1px solid var(--line-soft);padding-left:8px;}
+  .frow{grid-column:1 / -1;display:grid;grid-template-columns:var(--cols);
+        align-items:center;border-top:1px solid var(--line-soft);}
+  .frow > .tp{display:flex;align-items:center;gap:5px;}
+  .badge{width:16px;height:16px;flex:none;border-radius:2px;border:1px solid rgba(22,19,15,.4);
+        display:flex;align-items:center;justify-content:center;font-family:var(--mono);
+        font-size:9px;font-weight:700;background-color:#f2ede2;
+        background-image:radial-gradient(rgba(22,19,15,.2) .6px,transparent .7px);
+        background-size:2.6px 2.6px;}
+  .tname{font-size:11px;font-weight:600;white-space:nowrap;}
+  .tlen{font-family:var(--mono);font-size:8.5px;color:var(--muted);letter-spacing:.2px;white-space:nowrap;}
+  .side{display:flex;align-items:center;height:100%;}
+  .frow > .side + .side{border-left:1px solid var(--line-soft);padding-left:8px;}
+  .ship{display:inline-flex;gap:1px;margin-right:4px;position:relative;}
+  .ship:last-child{margin-right:0;}
+  .pip{width:6px;height:12px;border:1px solid rgba(22,19,15,.55);border-radius:1.5px;background:transparent;}
+  .pip.on{background:var(--ink);border-color:var(--ink);}
+  .ship.sunk{opacity:.62;}
+  .ship.sunk .pip.on{background:var(--muted);border-color:var(--muted);}
+  .ship.sunk::after{content:"";position:absolute;left:-1px;right:-1px;top:50%;height:1.6px;
+        background:var(--seal);transform:rotate(-20deg);border-radius:1px;}
+  .ft{grid-column:1 / -1;display:grid;grid-template-columns:var(--cols);
+        align-items:baseline;border-top:1px solid var(--line);padding-top:4px;height:19px;}
+  .ft .lb{font-size:9.5px;color:var(--muted);letter-spacing:1px;}
+  .ft .num{font-family:var(--mono);font-size:13px;font-weight:700;letter-spacing:.2px;}
+  .ft .num i{font-style:normal;font-size:10px;color:var(--muted);font-weight:600;}
+  .ft .sm{font-size:9px;color:var(--muted);margin-left:5px;letter-spacing:.2px;}
+  .ft > div + div{border-left:1px solid var(--line-soft);padding-left:8px;}
+
+  .rp-grid{--cols:96px 129px 129px;margin-top:4px;}
+  .rp-grid .frow{height:21px;}
+
+  /* ---------- 模式 2：左侧竖列 ---------- */
+  .m2{flex-direction:row;}
+  .col{width:76px;flex:none;display:flex;flex-direction:column;align-items:center;padding:6px 0 6px;}
+  .col .who{font-size:12px;font-weight:700;color:var(--seal);line-height:1.2;text-align:center;}
+  .col .credits{font-size:11px;color:var(--ink-soft);margin-top:8px;}
+  .col .mpill{margin-top:8px;}
+  .col .step2{margin-top:8px;width:68px;display:flex;align-items:center;justify-content:center;}
+  .col .step2 .k{width:24px;height:24px;display:flex;align-items:center;justify-content:center;
+        font-size:14px;color:var(--muted);}
+  .col .step2 .n{width:20px;text-align:center;font-size:13px;}
+  .col .gbtn{width:68px;flex:none;margin-top:6px;}
+  .col .gbtn.first{margin-top:10px;}
+  .boardsArea{width:314px;flex:none;display:flex;flex-direction:column;}
+  .boardPane{flex:1;display:flex;flex-direction:column;justify-content:center;}
+  .split{width:314px;height:2px;background:var(--ink);flex:none;}
+
+  /* 竖列底部的数字面板：紧接「取消」之下，中间隔一条细横线 */
+  .railsep{width:56px;height:1px;background:var(--line);margin:16px 0 15px;flex:none;}
+  .mini{width:68px;padding:5px 4px 6px;border-radius:5px;
+        border:1px solid var(--line);background:#fdfcf8;}
+  .mini .mt{display:flex;align-items:center;justify-content:space-between;
+        font-size:8.5px;font-weight:600;letter-spacing:.4px;color:var(--ink-soft);
+        border-bottom:1px solid var(--line-soft);padding:0 0 3px 1px;margin-bottom:3px;}
+  .mini .ms{display:flex;align-items:center;justify-content:space-between;height:14px;}
+  .mini .ms b{font-size:9px;font-weight:700;letter-spacing:.3px;}
+  .mini .ms b.p1{color:var(--seal);}
+  .mini .ms span{font-family:var(--mono);font-size:10px;font-weight:700;color:var(--ink);}
+  .mini .ms span i{font-style:normal;font-size:8px;color:var(--muted);font-weight:600;}
+  .mini .mk{font-size:7.5px;color:var(--muted);text-align:center;line-height:1.5;}
+  .mini .sep{height:1px;background:var(--line-soft);margin:3px 0 4px;}
+
+  /* ---------- 放大浮窗 ---------- */
+  .shade{position:absolute;inset:0;background:rgba(22,19,15,.45);
+        display:flex;align-items:center;justify-content:center;}
+  .dlg{width:340px;padding:16px 18px 14px;border-radius:8px;
+       border:1px solid rgba(22,19,15,.32);
+       background:linear-gradient(180deg,#fdfcf8 0%,#faf8f2 55%,#f6f2ea 100%);}
+  .dlg-hd{display:flex;align-items:flex-start;justify-content:space-between;}
+  .dlg-t{font-size:19px;font-weight:700;letter-spacing:1.4px;line-height:1.1;}
+  .dlg-c{font-family:var(--mono);font-size:9px;letter-spacing:2.2px;color:var(--muted);margin-top:5px;}
+  .dlg-live{display:flex;align-items:center;gap:4px;font-family:var(--mono);font-size:9px;
+        letter-spacing:.6px;color:var(--seal);font-weight:700;padding-top:4px;}
+  .dlg-live i{width:5px;height:5px;border-radius:50%;background:var(--seal);display:block;}
+  .dlg-rule{height:1px;background:var(--line);margin:12px 0 0;}
+  .dgrid{--cols:92px 106px 106px;margin-top:2px;}
+  .dgrid .hd{height:14px;}
+  .dgrid .frow{height:27px;}
+  .dgrid .badge{width:18px;height:18px;font-size:10px;}
+  .dgrid .tname{font-size:12px;}
+  .dgrid .tlen{font-size:9px;}
+  .dgrid .pip{width:7px;height:14px;border-radius:2px;}
+  .dgrid .ft{height:auto;padding-top:6px;align-items:start;}
+  .dgrid .ft .num{font-size:16px;}
+  .dgrid .ft .num i{font-size:11px;}
+  .dgrid .ft .sm{display:block;font-size:9px;margin:3px 0 0;}
+  .dlg-ft{display:flex;align-items:center;justify-content:space-between;
+        border-top:1px solid var(--line);margin-top:13px;padding-top:11px;}
+  .dlg-hint{font-size:9px;color:var(--muted);letter-spacing:.3px;}
+  .dbtn{width:64px;height:30px;border:1px solid var(--line);border-radius:6px;background:var(--paper);
+        display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--ink);}
+
+  /* ---------- 规格区 ---------- */
+  .spec{margin-top:56px;border-top:2px solid var(--ink);padding-top:24px;
+        display:grid;grid-template-columns:repeat(3,1fr);gap:26px 40px;}
+  .spec h3{font-size:11px;letter-spacing:2px;text-transform:uppercase;font-family:var(--mono);
+           color:var(--ink);margin:0 0 10px;font-weight:700;}
+  .spec ul{margin:0;padding:0;list-style:none;}
+  .spec li{font-size:11.5px;line-height:1.95;color:var(--ink-soft);display:flex;justify-content:space-between;gap:12px;}
+  .spec li span:last-child{font-family:var(--mono);font-size:10.5px;color:var(--muted);white-space:nowrap;}
+  .keyri{display:flex;flex-direction:column;gap:9px;}
+  .keyri .r{display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--ink-soft);}
+  .keyri .r .ship{margin:0;}
+  .keyri .r em{font-style:normal;color:var(--ink);font-weight:600;}
+
+  /* only= 单帧截图模式：只留一张手机屏 */
+  body.shot{margin:0;padding:0;background:#faf8f2;}
+  body.shot .sheet{max-width:none;}
+  body.shot .eyebrow,body.shot h1,body.shot .lede,body.shot .spec,
+  body.shot .variant > header,body.shot .vnote{display:none;}
+  body.shot .frames{margin:0;gap:0;}
+  body.shot .variant{width:390px;display:none;}
+  body.shot .variant.on{display:block;}
+  body.shot .phone{border:none;border-radius:0;}
+</style>
+</head>
+<body>
+<div class="sheet">
+
+  <div class="eyebrow">BattleShip · Mobile UI Design</div>
+  <h1>「对局情况」移动端 · 定稿版式</h1>
+  <p class="lede">
+    沿用桌面版提交 <b>55bf0ca</b> 的信息口径：逐舰给出<b>命中 / 剩余 / 已沉 / 中弹格数</b>，
+    条码「实心 = 命中、整艘朱红斜杠 = 沉没」，不引入新颜色、不暴露未命中格位。
+    模式 1 取 <b>A · 棋盘正下方条卡</b>；模式 2 取 <b>D · 左竖列底部数字面板</b>（已上移，底边与下盘底边齐平）。
+    两种模式的「对局情况」标签都可以<b>点击放大</b>，浮窗见 E / F。
+    四张稿均为 390 × 844 逻辑像素 1:1。
+  </p>
+
+  <div class="frames">
+
+    <!-- ============ A：模式 1 · 棋盘正下方 ============ -->
+    <div class="variant" data-v="A">
+      <header><span class="vname">A · 模式 1 · 棋盘正下方</span><span class="vtag">MODE 1 / BELOW</span><span class="pick">采用</span></header>
+      <div class="phone" data-screen="m1"></div>
+      <p class="vnote">条卡紧贴棋盘下沿，卡高 152px 正好落在棋盘下方 ≈159px 的余白里，<em>棋盘一格不缩</em>。
+        标题「对局情况 ›」右侧带箭头，点击<b>整张条卡</b>即可放大（触摸区域 374×152，远超 44px 下限）。</p>
+    </div>
+
+    <!-- ============ D：模式 2 · 左竖列底部（上移） ============ -->
+    <div class="variant" data-v="D">
+      <header><span class="vname">D · 模式 2 · 左竖列底部</span><span class="vtag">MODE 2 / RAIL</span><span class="pick">采用</span></header>
+      <div class="phone" data-screen="m2"></div>
+      <p class="vnote">面板从屏幕底边<b>上移 61px</b>，底边与下面那块棋盘的底边<b>齐平</b>——一眼能看出它属于「棋盘区」而不是被屏幕裁掉。
+        76px 宽画不出条码，因此只给数字；点击<b>整块面板</b>（72×97）放大查看逐舰细节。</p>
+    </div>
+
+    <!-- ============ E：模式 1 · 放大浮窗 ============ -->
+    <div class="variant" data-v="E">
+      <header><span class="vname">E · 放大浮窗（模式 1）</span><span class="vtag">DIALOG / MODE 1</span></header>
+      <div class="phone" data-screen="m1" data-shade="1"></div>
+      <p class="vnote">45% 墨色遮罩压暗整个战场，居中一张 <b>340px 纸面卡片</b>：标题 + FLEET STATUS 副标题、
+        双方列头、四行逐舰条码（格 7×14，比条卡大一号）、底部汇总。关闭方式：右下「关闭」或<b>点遮罩空白处</b>。</p>
+    </div>
+
+    <!-- ============ F：模式 2 · 放大浮窗 ============ -->
+    <div class="variant" data-v="F">
+      <header><span class="vname">F · 放大浮窗（模式 2）</span><span class="vtag">DIALOG / MODE 2</span></header>
+      <div class="phone" data-screen="m2" data-shade="1"></div>
+      <p class="vnote">浮窗与 E <b>完全同一份</b>，只是背后的盘不同 —— 不用为模式 2 另做一套。
+        打开期间棋盘与左侧按钮都不可点，关闭后选点、齐射次数、查看态一律原样。</p>
+    </div>
+
+  </div>
+
+  <div class="spec">
+    <div>
+      <h3>放置与尺寸</h3>
+      <ul>
+        <li><span>A 条卡（模式 1）</span><span>374 × 152</span></li>
+        <li><span>模式 1 棋盘下余白</span><span>≈159</span></li>
+        <li><span>D 数字面板（模式 2）</span><span>72 × 97</span></li>
+        <li><span>D 面板底距屏幕底</span><span>67（与下盘齐平）</span></li>
+        <li><span>放大浮窗</span><span>340 × ≈300</span></li>
+        <li><span>浮窗圆角 / 描边</span><span>8px / 1px 32% 墨</span></li>
+      </ul>
+    </div>
+    <div>
+      <h3>浮窗排版</h3>
+      <ul>
+        <li><span>内边距</span><span>16 / 18 / 14</span></li>
+        <li><span>标题 / 副标题</span><span>19-700 / 9 等宽</span></li>
+        <li><span>表头 PLAYER n</span><span>9 等宽 / 字距 1.6</span></li>
+        <li><span>列宽</span><span>92 / 106 / 106</span></li>
+        <li><span>行高 / 条码格</span><span>27 / 7 × 14</span></li>
+        <li><span>汇总数字 / 关闭</span><span>16-700 / 64 × 30</span></li>
+      </ul>
+    </div>
+    <div>
+      <h3>条码语义（同桌面版）</h3>
+      <div class="keyri">
+        <div class="r"><span class="ship"><span class="pip on"></span><span class="pip on"></span><span class="pip on"></span><span class="pip"></span></span><em>实心 = 已被命中</em>，空心 = 未中</div>
+        <div class="r"><span class="ship sunk"><span class="pip on"></span><span class="pip on"></span><span class="pip on"></span></span><em>整艘朱红斜杠 = 已沉</em></div>
+        <div class="r"><span class="ship"><span class="pip on"></span><span class="pip on"></span></span><span class="ship"><span class="pip on"></span><span class="pip"></span></span><span class="ship"><span class="pip"></span><span class="pip"></span></span><span class="ship"><span class="pip"></span><span class="pip"></span></span><em>舰与舰之间空 4px</em></div>
+      </div>
+    </div>
+    <div>
+      <h3>数据口径（同 55bf0ca）</h3>
+      <ul>
+        <li><span>逐舰</span><span>type · length · hits</span></li>
+        <li><span>每方汇总</span><span>total / remaining / sunk / hitCells</span></li>
+        <li><span>排序</span><span>战舰→巡洋→驱逐→潜艇</span></li>
+        <li><span>编制总数</span><span>totalShipCount() = 9</span></li>
+        <li><span>中弹格数</span><span>Σ ship.hitCount</span></li>
+        <li><span>行动方</span><span>session.current</span></li>
+      </ul>
+    </div>
+    <div>
+      <h3>交互约定</h3>
+      <ul>
+        <li><span>A 点整张条卡</span><span>打开浮窗</span></li>
+        <li><span>D 点整块面板</span><span>打开浮窗</span></li>
+        <li><span>关闭</span><span>关闭按钮 / 点遮罩</span></li>
+        <li><span>模态</span><span>期间棋盘不可点</span></li>
+        <li><span>刷新</span><span>打开时取一次快照</span></li>
+        <li><span>写入</span><span>无，纯只读</span></li>
+      </ul>
+    </div>
+    <div>
+      <h3>小屏兜底</h3>
+      <ul>
+        <li><span>浮窗宽度</span><span>min(340, 屏宽-24)</span></li>
+        <li><span>浮窗高度超出</span><span>内容区滚动</span></li>
+        <li><span>A 高 ≤ 640</span><span>藏标题行 / 行高压 20</span></li>
+        <li><span>D 矮屏</span><span>底距退化为 8</span></li>
+        <li><span>条码溢出</span><span>pip 收窄到 4px</span></li>
+        <li><span>优先级</span><span>先压面板、后压棋盘</span></li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============ 1. 界面骨架（A / E 用 m1，D / F 用 m2） ============ */
+function sbar(){
+  return '<div class="sbar"><span>9:41</span><span class="sbicons"><i></i><i></i><i></i><b></b></span></div>';
+}
+function appbar(){
+  return '<div class="appbar"><div class="back"><i></i></div><div class="title">对战</div></div>';
+}
+function fleetRows(){
+  var t = [['B','战舰','4×1'],['C','巡洋舰','3×2'],['D','驱逐舰','2×4'],['S','潜水艇','1×2']];
+  return t.map(function(x){
+    return '<div class="frow"><div class="tp"><span class="badge">' + x[0] + '</span>' +
+           '<span class="tname">' + x[1] + '</span><span class="tlen">' + x[2] + '</span></div>' +
+           '<div class="side"></div><div class="side"></div></div>';
+  }).join('');
+}
+function foot(){
+  return '<div class="ft"><div class="lb">剩余舰</div>' +
+         '<div><span class="num">6<i>/9</i></span><span class="sm">沉 3 · 中弹 11 格</span></div>' +
+         '<div><span class="num">8<i>/9</i></span><span class="sm">沉 1 · 中弹 7 格</span></div></div>';
+}
+
+/* 模式 1：棋盘 + 条卡 */
+function screenM1(){
+  return sbar() + appbar() +
+  '<div class="body">' +
+    '<div class="srow"><span class="who">Player 1 行动</span><span class="sp"></span>' +
+      '<span class="vol">扫射 2 次</span>' +
+      '<span class="eye"><svg viewBox="0 0 24 24" fill="none" stroke="#3f3932" stroke-width="2">' +
+        '<path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6z"/><circle cx="12" cy="12" r="2.6"/>' +
+        '<path d="M4 20 20 4"/></svg></span>' +
+      '<span class="mpill"><i>⇄</i>模式1</span></div>' +
+    '<div class="mid">' +
+      '<div class="board b1" data-board="m1"></div>' +
+      '<div class="report">' +
+        '<div class="rp-top"><span class="rp-title">对局情况<i class="chev">›</i></span>' +
+          '<span class="rp-live"><i></i>PLAYER 1 行动中</span></div>' +
+        '<div class="grid rp-grid">' +
+          '<div class="hd">舰型</div><div class="hd">PLAYER 1</div><div class="hd">PLAYER 2</div>' +
+          fleetRows() + foot() +
+        '</div>' +
+      '</div>' +
+    '</div>' +
+    '<div class="abar"><div class="stepper"><span class="k">−</span><span class="n">1</span>' +
+      '<span class="k">+</span></div>' +
+      '<div class="gbtn">瞄准</div><div class="gbtn fill">开火</div><div class="gbtn">取消</div></div>' +
+  '</div>';
+}
+
+/* 模式 2：左竖列 + 双盘 + 左下数字面板 */
+function screenM2(){
+  return sbar() + appbar() +
+  '<div class="body m2">' +
+    '<div class="col">' +
+      '<div class="who">Player 1<br>行动</div>' +
+      '<span class="mpill"><i>▦</i>模式2</span>' +
+      '<div class="credits">扫射 2 次</div>' +
+      '<div class="step2"><span class="k">−</span><span class="n">1</span><span class="k">+</span></div>' +
+      '<div class="gbtn first">瞄准</div>' +
+      '<div class="gbtn fill">开火</div>' +
+      '<div class="gbtn">取消</div>' +
+      '<div class="railsep"></div>' +
+      '<div class="mini">' +
+        '<div class="mt"><span>对局情况</span><i class="chev">›</i></div>' +
+        '<div class="ms"><b class="p1">P1</b><span>6<i>/9</i></span></div>' +
+        '<div class="mk">沉 3</div><div class="mk">中弹 11 格</div>' +
+        '<div class="sep"></div>' +
+        '<div class="ms"><b>P2</b><span>8<i>/9</i></span></div>' +
+        '<div class="mk">沉 1</div><div class="mk">中弹 7 格</div>' +
+      '</div>' +
+    '</div>' +
+    '<div class="boardsArea"><div class="boardPane">' +
+      '<div class="board b2" data-board="top"></div>' +
+      '<div class="split"></div>' +
+      '<div class="board b2" data-board="bot"></div>' +
+    '</div></div>' +
+  '</div>';
+}
+
+/* 放大浮窗：两种模式共用同一份 */
+function dialog(){
+  return '<div class="dlg">' +
+    '<div class="dlg-hd">' +
+      '<div><div class="dlg-t">对局情况</div><div class="dlg-c">FLEET STATUS</div></div>' +
+      '<div class="dlg-live"><i></i>PLAYER 1 行动中</div>' +
+    '</div>' +
+    '<div class="dlg-rule"></div>' +
+    '<div class="grid dgrid">' +
+      '<div class="hd">舰型</div><div class="hd">PLAYER 1</div><div class="hd">PLAYER 2</div>' +
+      fleetRows() + foot() +
+    '</div>' +
+    '<div class="dlg-ft"><span class="dlg-hint">只读 · 不显示未命中格位</span>' +
+      '<span class="dbtn">关闭</span></div>' +
+  '</div>';
+}
+
+document.querySelectorAll('.phone').forEach(function(p){
+  p.innerHTML = (p.dataset.screen === 'm1' ? screenM1() : screenM2()) +
+    (p.dataset.shade ? '<div class="shade">' + dialog() + '</div>' : '');
+});
+
+/* ============ 2. 棋盘标记 ============ */
+var RAW = {
+  m1: [
+    '-;-;x;-;-;-;x;-;-;-',
+    '-;hC;x;-;-;x;-;v3;-;x',
+    '-;hC;x;-;x;-;-;v3;-;-',
+    'x;hC;-;-;x;-;hD;v3;-;x',
+    'v2;v2;x;-;-;hD;-;v2;x;-',
+    'v2;-;-;x;hS;-;x;-;-;-',
+    '-;x;hB;-;-;x;-;x;-;hD',
+    '-;hB;-;x;-;hD;x;-;-;x',
+    'x;hB;x;-;-;x;-;hS;x;-',
+    '-;hB;x;-;x;-;-;x;-;x'
+  ],
+  top: [
+    '-;-;x;-;-;-;x;-;-;-',
+    'hB;hB;-;x;x;-;-;hC;-;x',
+    '-;x;x;-;hC;hC;x;x;-;-',
+    '-;x;-;-;x;x;hC;-;x;-',
+    'x;-;x;hD;-;x;-;hD;-;x',
+    '-;x;hD;-;x;-;x;-;x;-',
+    'x;-;x;hS;-;-;x;-;hD;x',
+    '-;x;-;x;x;-;x;-;x;-',
+    'hD;x;-;-;x;hS;x;-;x;x',
+    '-;x;x;-;x;-;-;x;x;-'
+  ],
+  bot: [
+    '-;-;x;-;x;-;-;x;-;-',
+    'x;hD;hD;-;x;x;-;x;x;-',
+    '-;x;-;-;x;-;hS;x;-;x',
+    'x;-;x;x;-;x;-;x;-;-',
+    'hC;hC;x;-;x;-;x;hB;-;x',
+    '-;hC;-;x;-;x;-;hB;x;-',
+    'x;-;x;-;hD;x;-;hB;x;-',
+    '-;x;-;x;hD;-;x;hB;x;x',
+    'x;x;-;x;-;hS;x;-;x;-',
+    '-;-;x;-;x;-;x;-;x;x'
+  ]
+};
+Object.keys(RAW).forEach(function(k){ RAW[k] = RAW[k].join(';').split(';'); });
+
+document.querySelectorAll('.board').forEach(function(b){
+  (RAW[b.dataset.board] || []).forEach(function(t){
+    var d = document.createElement('div');
+    d.className = 'cell';
+    t = (t || '-').trim();
+    if(t === 'x'){ d.innerHTML = '<span class="mark-miss"></span>'; }
+    else if(t.charAt(0) === 'h'){ d.innerHTML = '<span class="mark-hit">' + t.charAt(1) + '</span>'; }
+    else if(t.charAt(0) === 'v'){ d.innerHTML = '<span class="mark-ring">' + t.slice(1) + '</span>'; }
+    b.appendChild(d);
+  });
+});
+
+/* ============ 3. 条码：逐舰 ============ */
+function pip(n, on){
+  var s = '';
+  for(var i = 0; i < n; i++) s += '<span class="pip' + (i < on ? ' on' : '') + '"></span>';
+  return s;
+}
+function ship(n, on, sunk){
+  return '<span class="ship' + (sunk ? ' sunk' : '') + '">' + pip(n, on) + '</span>';
+}
+var FLEET = {
+  p1: [
+    [ship(4,4,true)],
+    [ship(3,3,true), ship(3,1,false)],
+    [ship(2,2,true), ship(2,1,false), ship(2,1,false), ship(2,0,false)],
+    [ship(1,0,false), ship(1,0,false)]
+  ],
+  p2: [
+    [ship(4,2,false)],
+    [ship(3,1,false), ship(3,1,false)],
+    [ship(2,2,true), ship(2,0,false), ship(2,0,false), ship(2,0,false)],
+    [ship(1,1,false), ship(1,0,false)]
+  ]
+};
+document.querySelectorAll('.frow').forEach(function(row, i){
+  var k = i % 4;   /* 条卡与浮窗都按 4 行循环 */
+  row.children[1].innerHTML = FLEET.p1[k].join('');
+  row.children[2].innerHTML = FLEET.p2[k].join('');
+});
+
+/* ============ 4. ?only=A|D|E|F 单帧渲染 ============ */
+var only = new URLSearchParams(location.search).get('only');
+if(only){
+  document.body.classList.add('shot');
+  document.querySelectorAll('.variant').forEach(function(v){
+    if(v.dataset.v === only) v.classList.add('on');
+  });
+}
+</script>
+</body>
+</html>
