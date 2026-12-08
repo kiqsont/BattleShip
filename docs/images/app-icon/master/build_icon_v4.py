@@ -248,28 +248,11 @@ def main():
                 im.putpixel((x, y), (c[0], c[1], c[2], 255))
 
     out = os.path.dirname(os.path.abspath(__file__))
-    im.resize((1024, 1024), Image.NEAREST).save(os.path.join(out, 'v4_1024.png'))
-    im.resize((512, 512), Image.NEAREST).save(os.path.join(out, 'v4_512.png'))
+    # 只出母版；各平台资源由 build_app_assets.py 负责
     im.save(os.path.join(out, 'v4_master64.png'))
+    im.resize((1024, 1024), Image.NEAREST).save(os.path.join(out, 'v4_1024.png'))
 
-    # 导出全套尺寸 + ico
-    export = os.path.join(os.path.dirname(out), 'export-v4')
-    os.makedirs(export, exist_ok=True)
-    for s in (1024, 512, 256, 128, 64, 48, 32, 24, 16):
-        (im if s <= 64 else im.resize((s, s), Image.NEAREST)).resize((s, s), Image.NEAREST) \
-            .save(os.path.join(export, f'battleship-icon-{s}.png'))
-    im.resize((256, 256), Image.NEAREST).save(
-        os.path.join(export, 'battleship.ico'),
-        sizes=[(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)])
-
-    # 对照图：原型 | 优化版
-    src = Image.open(SRC).convert('RGB').resize((512, 512), Image.LANCZOS)
-    new = im.resize((512, 512), Image.NEAREST)
-    sheet = Image.new('RGB', (1044, 512), (0x1c, 0x1a, 0x18))
-    sheet.paste(src, (0, 0))
-    sheet.paste(new, (532, 0), new)
-    sheet.save(os.path.join(out, 'v4_compare.png'))
-    print('ok')
+    print('master ->', os.path.join(out, 'v4_1024.png'))
 
 
 if __name__ == '__main__':

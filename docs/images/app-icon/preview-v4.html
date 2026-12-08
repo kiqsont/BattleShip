@@ -48,28 +48,28 @@
 
 <h2>成品</h2>
 <div class="hero">
-  <div class="stage light"><img src="export-v4/battleship-icon-1024.png" alt="亮底"></div>
-  <div class="stage dark"><img src="export-v4/battleship-icon-1024.png" alt="深底"></div>
+  <div class="stage light"><img src="master/v4_1024.png" alt="亮底"></div>
+  <div class="stage dark"><img src="master/v4_1024.png" alt="深底"></div>
 </div>
 
 <h2>真实尺寸（1:1，未平滑）</h2>
 <div class="sizes">
-  <div class="sb"><img src="export-v4/battleship-icon-256.png" width="128" height="128"><div class="cap">256</div></div>
-  <div class="sb"><img src="export-v4/battleship-icon-64.png" width="64" height="64"><div class="cap">64</div></div>
-  <div class="sb"><img src="export-v4/battleship-icon-48.png" width="48" height="48"><div class="cap">48</div></div>
-  <div class="sb"><img src="export-v4/battleship-icon-32.png" width="32" height="32"><div class="cap">32</div></div>
-  <div class="sb"><img src="export-v4/battleship-icon-24.png" width="24" height="24"><div class="cap">24</div></div>
-  <div class="sb"><img src="export-v4/battleship-icon-16.png" width="16" height="16"><div class="cap">16</div></div>
+  <div class="sb"><img src="app-assets/windows/battleship-256.png" width="128" height="128"><div class="cap">256</div></div>
+  <div class="sb"><img src="app-assets/windows/battleship-64.png" width="64" height="64"><div class="cap">64</div></div>
+  <div class="sb"><img src="app-assets/windows/battleship-48.png" width="48" height="48"><div class="cap">48</div></div>
+  <div class="sb"><img src="app-assets/windows/battleship-32.png" width="32" height="32"><div class="cap">32</div></div>
+  <div class="sb"><img src="app-assets/windows/battleship-24.png" width="24" height="24"><div class="cap">24</div></div>
+  <div class="sb"><img src="app-assets/windows/battleship-16.png" width="16" height="16"><div class="cap">16</div></div>
 </div>
 
 <h2>改了什么</h2>
 <div class="ba">
   <figure>
-    <img src="../round4/16_bit_pixel_art_square_app_ic_2026-12-08T17-28-15.png" alt="原型">
+    <img src="round4/16_bit_pixel_art_square_app_ic_2026-12-08T17-28-15.png" alt="原型">
     <figcaption><b>原型</b>：准星是细环，环绕线粗细不匀、左右臂与环脱开；B 偏小、右侧笔画含糊；水线散乱；右下角带生成水印。</figcaption>
   </figure>
   <figure>
-    <img src="export-v4/battleship-icon-512.png" alt="优化版">
+    <img src="app-assets/windows/battleship-256.png" alt="优化版">
     <figcaption><b>优化版</b>：准星改成粗环（4 格厚）＋四条贯通长臂＋东北／西南两条斜向锁定线，与参考图一致；B 放大到 11×12 并重绘笔画；水线下移避开准星下臂；无水印。</figcaption>
   </figure>
 </div>
@@ -86,8 +86,8 @@
 <footer>
   <b>文件</b>
   <ul>
-    <li><code>export-v4/battleship-icon-{1024…16}.png</code>、<code>export-v4/battleship.ico</code>（七档尺寸）</li>
-    <li><code>master/build_icon_v4.py</code> — 剪影提取 + 重绘脚本，可重跑</li>
+    <li><code>app-assets/windows/battleship.ico</code>（七档）、<code>app-assets/windows/battleship-{16…256}.png</code>；Android 资源在 <code>app-assets/android/</code></li>
+    <li><code>master/build_icon_v4.py</code> — 剪影提取 + 重绘，出 64 格母版</li><li><code>master/build_app_assets.py</code> — 从母版导出各平台资源</li>
   </ul>
   <p style="margin-top:10px"><b>当前取舍</b>：舰体沿用原型的团块轮廓，因此它更像「一团压过来的舰影」，不是考据级战舰侧视图。若要更强的战舰识别度，可在现有轮廓上补两座炮塔与长炮管。16px 仍需单独画简版。尚未接入 exe / APK 图标资源，也未实机验证。</p>
 </footer>
