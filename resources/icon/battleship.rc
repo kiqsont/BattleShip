@@ -1,0 +1,5 @@
+// App icon for BattleShip.exe.
+// IDI_ICON1 is the conventional first icon resource id (1),
+// which Windows Explorer / taskbar pick up automatically.
+// Keep this file ASCII-only: windres default codepage mangles UTF-8 comments.
+IDI_ICON1 ICON "battleship.ico"

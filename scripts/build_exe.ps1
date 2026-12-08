@@ -156,7 +156,12 @@ try {
     # ---- 4. 编进启动器 ----
     Write-Step "生成单文件 exe"
     # 资源 ID 必须和 launcher.cpp 里的 kPayloadResId 一致（数字 1）
-    '1 RCDATA "payload.bin"' | Set-Content -Path (Join-Path $sfxDir "payload.rc") -Encoding ASCII
+    # 同批把应用图标编进启动器：资源管理器 / 任务栏看到的就是这个 exe
+    $iconSrc = Join-Path $root "resources\icon\battleship.ico"
+    if (-not (Test-Path $iconSrc)) { Fail "缺少图标文件 resources\icon\battleship.ico" }
+    Copy-Item $iconSrc (Join-Path $sfxDir "battleship.ico") -Force
+    @('1 RCDATA "payload.bin"', 'IDI_ICON1 ICON "battleship.ico"') |
+        Set-Content -Path (Join-Path $sfxDir "payload.rc") -Encoding ASCII
     $resObj = Join-Path $sfxDir "payload_res.o"
 
     Push-Location $sfxDir

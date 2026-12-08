@@ -56,3 +56,9 @@ HEADERS += \
 
 RESOURCES += \
     resources/res.qrc
+
+# Windows 可执行文件图标（资源管理器 / 任务栏）
+win32 {
+    RC_FILE = resources/icon/battleship.rc
+    RC_INCLUDEPATH += $$PWD/resources/icon
+}

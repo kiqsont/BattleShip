@@ -73,6 +73,13 @@ add_executable(BattleShip WIN32
 )
 target_link_libraries(BattleShip PRIVATE battleship_ui)
 
+# Windows 可执行文件图标：windres 需要能找到 .rc 里的相对 ico 路径
+if(WIN32)
+    enable_language(RC)
+    set(CMAKE_RC_FLAGS "${CMAKE_RC_FLAGS} -I\"${CMAKE_CURRENT_SOURCE_DIR}/resources/icon\"")
+    target_sources(BattleShip PRIVATE resources/icon/battleship.rc)
+endif()
+
 enable_testing()
 
 find_package(Qt5 5.12 QUIET COMPONENTS Test)

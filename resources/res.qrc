@@ -18,5 +18,12 @@
         <file>Image/S.png</file>
         <file>Image/Miss.png</file>
         <file>Image/togeShoot.png</file>
+        <file>icon/battleship-16.png</file>
+        <file>icon/battleship-24.png</file>
+        <file>icon/battleship-32.png</file>
+        <file>icon/battleship-48.png</file>
+        <file>icon/battleship-64.png</file>
+        <file>icon/battleship-128.png</file>
+        <file>icon/battleship-256.png</file>
     </qresource>
 </RCC>
