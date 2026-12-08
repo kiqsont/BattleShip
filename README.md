@@ -5,7 +5,7 @@ Qt/C++ 桌面版海战棋的 Flutter 移植版。**双人同设备**、回合制
 视觉沿用原版的黑白漫画风：墨（近黑）、纸（暖白）、朱红（点缀）三色，棋盘与所有标记都用 `CustomPainter` 自绘，不依赖平台控件。
 
 > **下载**：APK 与桌面版 exe 放在同一个 Release —— [Releases · v1.0.1](https://github.com/kiqsont/BattleShip/releases/tag/v1.0.1)，
-> Android 资产名 `BattleShip-1.1.0-mobile.apk`（APK 应用内版本 1.1.0，签名沿用 Flutter 模板的 debug keystore，可直接安装但不能上架应用商店）。
+> Android 资产名 `BattleShip-1.0.1-mobile.apk`（文件名跟 tag 对齐，APK 应用内版本 1.1.0；签名沿用 Flutter 模板的 debug keystore，可直接安装但不能上架应用商店）。
 
 > **分支约定**：`main` 是 Qt 5 / C++17 桌面版（有自己的 README）；`flutter-mobile` 是独立的 orphan 分支，只含 Flutter 工程与 `docs/`，**不含任何 Qt 源码、不继承 Qt 的提交历史**。切换分支时根目录的 `README.md` 会跟着切换，本文即 Flutter 版说明。
 

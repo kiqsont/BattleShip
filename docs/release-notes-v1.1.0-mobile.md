@@ -1,9 +1,10 @@
 # BattleShip 移动端 v1.1.0
 
-`BattleShip-1.1.0-mobile.apk` · 45.56 MB · Android 5.0+（minSdk 21）
+`BattleShip-1.0.1-mobile.apk` · 45.56 MB · Android 5.0+（minSdk 21）
 
-> 与桌面版 exe 一起挂在 [Release v1.0.1](https://github.com/kiqsont/BattleShip/releases/tag/v1.0.1) 下
-> （桌面 1.0.1 / 移动 1.1.0，各自版本号独立）。
+> 文件名跟 Release tag 对齐；APK 应用内版本是 1.1.0。
+
+> 与桌面版 exe 一起挂在 [Release v1.0.1](https://github.com/kiqsont/BattleShip/releases/tag/v1.0.1) 下。
 
 - SHA-256：`227dd141c2a4d49734e4f1855dc913e234bb287f61c0739ed800ae11434720f0`
 - 由 `flutter-mobile` 分支源码编译（Flutter 3.47 stable / release）
@@ -30,5 +31,5 @@
 ## 安装
 
 ```bash
-adb install -r BattleShip-v1.1.0-mobile.apk
+adb install -r BattleShip-1.0.1-mobile.apk
 ```

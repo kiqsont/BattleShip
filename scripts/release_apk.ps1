@@ -55,7 +55,8 @@ if (-not $Asset) {
 if (-not (Test-Path $Asset)) {
     Fail "找不到产物 $Asset`n先跑 .\scripts\build_apk.bat release nopause"
 }
-if (-not $AssetName) { $AssetName = "BattleShip-$Version-mobile.apk" }
+# 资产名默认跟 tag 走（文件名与 Release 标签一致），APK 内部版本可以不同。
+if (-not $AssetName) { $AssetName = "BattleShip-$($tag.TrimStart('v'))-mobile.apk" }
 
 $Asset = (Resolve-Path $Asset).Path
 $sizeMb = [math]::Round((Get-Item $Asset).Length / 1MB, 2)
