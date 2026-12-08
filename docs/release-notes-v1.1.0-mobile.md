@@ -1,6 +1,6 @@
 # BattleShip 移动端 v1.1.0
 
-`BattleShip-1.0.1-mobile.apk` · 45.56 MB · Android 5.0+（minSdk 21）
+`BattleShip-1.0.1-android.apk` · 45.56 MB · Android 5.0+（minSdk 21）
 
 > 文件名跟 Release tag 对齐；APK 应用内版本是 1.1.0。
 
@@ -31,5 +31,5 @@
 ## 安装
 
 ```bash
-adb install -r BattleShip-1.0.1-mobile.apk
+adb install -r BattleShip-1.0.1-android.apk
 ```

@@ -42,10 +42,14 @@ if (-not $Tag) { $Tag = "v$Version" }
 $tag = $Tag
 
 if (-not $Asset) {
-    # 优先用约定的发布名，其次回退到 build_apk.bat 的产物名
-    $named = Join-Path $root "dist\BattleShip-v$Version-mobile.apk"
+    # 优先用约定的发布名（dist\BattleShip-v<ver>-android.apk，兼容旧的 -mobile），
+    # 其次回退到 build_apk.bat 的产物名
+    $named = Join-Path $root "dist\BattleShip-v$Version-android.apk"
+    $legacy = Join-Path $root "dist\BattleShip-v$Version-mobile.apk"
     if (Test-Path $named) {
         $Asset = $named
+    } elseif (Test-Path $legacy) {
+        $Asset = $legacy
     } else {
         $candidate = Get-ChildItem (Join-Path $root "dist") -Filter "BattleShip-v$Version-*-release.apk" `
             -ErrorAction SilentlyContinue | Select-Object -First 1
@@ -56,7 +60,7 @@ if (-not (Test-Path $Asset)) {
     Fail "找不到产物 $Asset`n先跑 .\scripts\build_apk.bat release nopause"
 }
 # 资产名默认跟 tag 走（文件名与 Release 标签一致），APK 内部版本可以不同。
-if (-not $AssetName) { $AssetName = "BattleShip-$($tag.TrimStart('v'))-mobile.apk" }
+if (-not $AssetName) { $AssetName = "BattleShip-$($tag.TrimStart('v'))-android.apk" }
 
 $Asset = (Resolve-Path $Asset).Path
 $sizeMb = [math]::Round((Get-Item $Asset).Length / 1MB, 2)
