@@ -4,6 +4,9 @@ Qt/C++ 桌面版海战棋的 Flutter 移植版。**双人同设备**、回合制
 
 视觉沿用原版的黑白漫画风：墨（近黑）、纸（暖白）、朱红（点缀）三色，棋盘与所有标记都用 `CustomPainter` 自绘，不依赖平台控件。
 
+> **下载**：最新 APK 见 [Releases · v1.1.0](https://github.com/kiqsont/BattleShip/releases/tag/v1.1.0)，
+> 资产名 `BattleShip-v1.1.0-mobile.apk`（release 签名，可直接安装）。
+
 > **分支约定**：`main` 是 Qt 5 / C++17 桌面版（有自己的 README）；`flutter-mobile` 是独立的 orphan 分支，只含 Flutter 工程与 `docs/`，**不含任何 Qt 源码、不继承 Qt 的提交历史**。切换分支时根目录的 `README.md` 会跟着切换，本文即 Flutter 版说明。
 
 ---
@@ -82,12 +85,12 @@ scripts\build_apk.bat debug           :: debug 包
 scripts\build_apk.bat release nopause :: release + 不暂停（CI / 调用方）
 ```
 
-输出 `dist\BattleShip-v<版本>-<模式>.apk`（当前为 `dist\BattleShip-v1.0.0-1-release.apk`，约 45 MB），日志 `build\build_apk_log.txt`，Flutter 原始产物仍留在 `build\app\outputs\flutter-apk\`。`dist/`、`*.apk`、`build/` 都在 `.gitignore` 里，不入库。
+输出 `dist\BattleShip-v<版本>-<模式>.apk`（当前为 `dist\BattleShip-v1.1.0-2-release.apk`，约 45 MB），日志 `build\build_apk_log.txt`，Flutter 原始产物仍留在 `build\app\outputs\flutter-apk\`。`dist/`、`*.apk`、`build/` 都在 `.gitignore` 里，不入库。
 
 安装到已连接的设备：
 
 ```bash
-adb install -r dist/BattleShip-v1.0.0-1-release.apk
+adb install -r dist/BattleShip-v1.1.0-2-release.apk
 ```
 
 ---
@@ -177,6 +180,9 @@ python -m http.server 8080 --bind 127.0.0.1 --directory build/web
 | 归属 | — | **上 = Player 1 攻击记录，下 = Player 2 攻击记录**，位置与数据源固定，换手只切哪块可点，绝不整体对调 |
 | 状态与动作 | 顶部横排状态行 + 底部动作栏 | 全部收进**左侧 76px 竖列**：谁行动 / 模式 / 扫射次数 / 击中 n / `- 1 +` / 瞄准 / 开火 / 取消；顶部和底部都不渲染，两整行高度让给棋盘 |
 | 眼睛按钮 | 有，**只有长按**才切到「我方被攻击记录」，松手立刻恢复；单击完全无效 | 无 |
+| 对局情况 | 棋盘**正下方**常驻条卡：四行逐舰条码 + 双方剩余/已沉/中弹格数，点整张卡放大 | 「取消」下方一条细横线隔开的**数字面板**（76px 画不出条码，只报数字），点整块放大 |
+
+两种模式都能随时看**双方舰队存量**：「对局情况」只统计已公开信息——逐舰给出长度与命中格数（实心 = 命中、整艘朱红斜杠 = 沉没），外加每方 `剩余 / 已沉 / 中弹格数`。数据来自纯只读的 `summarizeFleet()`，打开面板不推进回合、不清空选点；点开放大浮窗后，**点浮窗外的空白处**或按「关闭」都能退出。想看自己的完整舰位请回主菜单（见下）。
 
 **对战页一律不显示任何一方的黑色部署舰位**（两人递手机会泄密）。眼睛按钮只是把「攻击记录盘」从对方海域切到自己海域，两态都只画红色命中 / 灰色落空 / 已击沉的公开船型 / 带命中数的齐射灰圈，绝不显示黑色舰位。想看自己完整的黑色舰队，请回主菜单点 `Player 1` / `Player 2` 进入**只读查看页**：能看到自己的黑色舰体和被攻击记录，但页脚显示「布局已锁定 · 已放 9/9 艘 · 被击沉 n 艘」，不能改动布局。
 
