@@ -87,10 +87,8 @@ BattleShip/
 ├── CMakeLists.txt              # 三层目标 + 测试开关
 ├── BattleShip.pro              # qmake 兼容构建（源文件清单需与 CMake 手工保持同步）
 ├── .clang-format               # Qt 风格，列宽 100，4 空格
-├── Battle Ship.docx            # 原始设计文档（规则出处，勿删）
-├── BattleShip.pro.user*        # Qt Creator 用户配置（已 gitignore）
-├── Makefile / Makefile.Debug   # qmake 生成物（已 gitignore）
-├── ui_rules.h                  # 已废弃的 .ui 生成头（rules.ui 已删除，文件是残留）
+├── README.md                   # 项目说明（界面截图引用 docs/images/）
+├── BattleShip.pro.user         # Qt Creator 用户配置（已 gitignore）
 ├── src/
 │   ├── main.cpp                # 入口：设字族 → 显示 MainWindow
 │   ├── core/                   # 纯逻辑层
@@ -98,6 +96,7 @@ BattleShip/
 │   │   ├── Rules.h/.cpp        # 棋盘尺寸、舰队编制表、每扫射格数
 │   │   ├── Ship.h/.cpp         # 单舰：长度/船头/朝向/命中数
 │   │   ├── Board.h/.cpp        # 10×10 棋盘：布置/删除/开火/视图
+│   │   ├── FleetSummary.h/.cpp # 双方舰队存量汇总（浮窗数据源，纯函数）
 │   │   └── GameSession.h/.cpp  # 对局状态机（QObject，发出信号）
 │   └── ui/
 │       ├── MainWindow.h/.cpp   # QStackedWidget 导航 + 纸面背景
@@ -107,6 +106,7 @@ BattleShip/
 │       ├── ShipPalette.h/.cpp  # 侧栏：方向选择 + 4 个可拖拽的舰船条目 + 回收区
 │       ├── ShipDrag.h/.cpp     # 拖拽载荷（HullPayload / MIME）+ 舰船贴图渲染
 │       ├── BattleView.h/.cpp   # 对战界面（两块棋盘 + 两条行动条 + 分割线）
+│       ├── FleetStatusDialog.h/.cpp # 「对局情况」浮窗（自绘战报卡片）
 │       ├── RulesView.h/.cpp    # 规则说明（可滚动纸面手册，6 章节）
 │       ├── BoardWidget.h/.cpp  # 10×10 棋盘控件（复用 2 次实例；布置页兼作拖放目标）
 │       ├── CellButton.h/.cpp   # 单格按钮 + CellVisual 视图结构（含落点虚影）
@@ -119,14 +119,20 @@ BattleShip/
 │   └── Image/*.png             # 漫画素材、格子贴图、舰型图标
 ├── tests/
 │   ├── CMakeLists.txt
-│   ├── tst_board.cpp           # 8 例：棋盘布置/删除/命中/沉没
-│   ├── tst_gamesession.cpp     # 8 例：回合/额度/齐射/胜负
-│   └── tst_ui.cpp              # 19 例：导航/布局/拖放落子/方向轮换/点击连通性
-├── docs/REFACTORING_PLAN.md    # 重构全过程记录（含旧版缺陷与回退点）
+│   ├── tst_board.cpp           # 10 例：棋盘布置/删除/命中/沉没
+│   ├── tst_gamesession.cpp     # 10 例：回合/额度/齐射/胜负
+│   ├── tst_fleet.cpp           # 6 例：舰队存量汇总（空盘/满编/排序/击沉/受创/全沉）
+│   └── tst_ui.cpp              # 24 例：导航/布局/拖放落子/方向轮换/点击连通性
+├── docs/
+│   ├── PROJECT_KNOWLEDGE_BASE.md # 本文件
+│   ├── REFACTORING_PLAN.md     # 重构全过程记录（含旧版缺陷与回退点）
+│   ├── Battle Ship.docx        # 原始设计文档（规则出处，勿删）
+│   ├── design/                 # 浮窗设计稿、规格、实施计划、实机截图
+│   └── images/                 # README 用的界面截图
 └── build/ debug/ release/      # 构建输出（已 gitignore）
 ```
 
-> 注：`ui_rules.h`、`Makefile*`、`object_script.*`、`*.pro.user*` 均为生成物/残留，已被 `.gitignore` 排除，不要提交。
+> 注：`Makefile*`、`object_script.*`、`*.pro.user*`、`.qmake.stash` 均为生成物，已被 `.gitignore` 排除，不要提交。
 
 ---
 
@@ -310,7 +316,7 @@ constexpr int kCellsPerVolley = 5;   // 一次"一同扫射"覆盖 5 格
 
 ## 6. 游戏规则（权威清单）
 
-规则出处是仓库根目录的 `Battle Ship.docx`，逐轮对齐记录见 `REFACTORING_PLAN.md` 第八节。以下是**代码实际实现**的规则，两者若有出入以本节＋§13 的偏差表为准。
+规则出处是 `docs/Battle Ship.docx`，逐轮对齐记录见 `REFACTORING_PLAN.md` 第八节。以下是**代码实际实现**的规则，两者若有出入以本节＋§13 的偏差表为准。
 
 **基础**
 
@@ -671,7 +677,7 @@ enum class Kind { Empty, Selected, Miss, Hit, VolleyCover, ShipHead, ShipBody, G
 
 ### 13.3 工程卫生
 
-- 根目录残留 `ui_rules.h`（已删除的 `rules.ui` 的产物）、`Makefile*`、`object_script.*`、4 个 `.pro.user*`。均被 `.gitignore` 排除，但可手动清理。
+- 根目录的生成物残留（`ui_rules.h`、`.qmake.stash`、3 个 `.pro.user.*` 备份、v1.0.0 的 exe 副本）已于 2026-12-08 清理；文档与截图已归入 `docs/`。`Makefile*`、`object_script.*` 仍可能由 qmake 生成，用完即弃。
 - `resources/Image/GameBackground.png` **未被 `res.qrc` 引用**，是游离资源。
 - `CMakeLists.txt` 与 `BattleShip.pro` 两份源文件清单需手工同步，新增文件容易只改一处。
 - Qt6 迁移未做。潜在阻塞点：`enterEvent(QEvent*)`（Qt6 为 `QEnterEvent*`）、`QFont::setWeight(int)`（Qt6 需 `QFont::Weight`）、`QFontDatabase()` 构造函数（Qt6 起为静态类）。

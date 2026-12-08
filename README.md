@@ -8,7 +8,7 @@
 
 | 布阵阶段 | 对战阶段 |
 | :---: | :---: |
-| <img src="preview_placement.png" width="300" alt="布阵界面"> | <img src="preview_battle.png" width="300" alt="对战界面"> |
+| <img src="docs/images/preview_placement.png" width="300" alt="布阵界面"> | <img src="docs/images/preview_battle.png" width="300" alt="对战界面"> |
 
 > 视觉是黑白漫画风：墨（近黑）、纸（暖白）、朱红（点缀）三色，素材来自 `resources/Image/`。
 
@@ -224,7 +224,7 @@ CellButton 点击 → BoardWidget → BattleView::onCellActivated()
 
 - `docs/PROJECT_KNOWLEDGE_BASE.md` —— 项目单一事实来源：规则权威清单、状态机、逐模块说明、常见改动索引、技术债。
 - `docs/REFACTORING_PLAN.md` —— 重构全过程与旧版缺陷记录。
-- `Battle Ship.docx` —— 原始设计文档，规则出处。
+- `docs/Battle Ship.docx` —— 原始设计文档，规则出处。
 
 限制：
 
