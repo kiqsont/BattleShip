@@ -11,6 +11,7 @@
     $env:GITHUB_TOKEN = "ghp_xxx"
     .\scripts\release_apk.ps1 -Version 1.1.0
     .\scripts\release_apk.ps1 -Version 1.1.0 -NotesFile .\docs\release-notes-v1.1.0-mobile.md
+    .\scripts\release_apk.ps1 -Version 1.1.0 -Tag v1.0.1   # 追加到桌面版那个 Release
     .\scripts\release_apk.ps1 -Version 1.1.0 -DryRun
 #>
 [CmdletBinding()]
@@ -18,6 +19,7 @@ param(
     [string]$Version = "1.1.0",
     [string]$Asset = "",
     [string]$Repo = "kiqsont/BattleShip",
+    [string]$Tag = "",
     [string]$Target = "flutter-mobile",
     [string]$NotesFile = "",
     [string]$Notes = "",
@@ -36,7 +38,8 @@ function Write-Ok($text)   { Write-Host "    $text" -ForegroundColor Green }
 function Fail($text)       { Write-Host "!!  $text" -ForegroundColor Red; exit 1 }
 
 $root = Split-Path -Parent $PSScriptRoot
-$tag = "v$Version"
+if (-not $Tag) { $Tag = "v$Version" }
+$tag = $Tag
 
 if (-not $Asset) {
     # 优先用约定的发布名，其次回退到 build_apk.bat 的产物名
@@ -52,7 +55,7 @@ if (-not $Asset) {
 if (-not (Test-Path $Asset)) {
     Fail "找不到产物 $Asset`n先跑 .\scripts\build_apk.bat release nopause"
 }
-if (-not $AssetName) { $AssetName = "BattleShip-v$Version-mobile.apk" }
+if (-not $AssetName) { $AssetName = "BattleShip-$Version-mobile.apk" }
 
 $Asset = (Resolve-Path $Asset).Path
 $sizeMb = [math]::Round((Get-Item $Asset).Length / 1MB, 2)
