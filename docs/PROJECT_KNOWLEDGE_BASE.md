@@ -117,6 +117,11 @@ BattleShip/
 ├── resources/
 │   ├── res.qrc
 │   └── Image/*.png             # 漫画素材、格子贴图、舰型图标
+├── scripts/
+│   ├── build_exe.ps1 / .bat    # 打包单文件 exe（CMake → windeployqt → RCDATA → 启动器）
+│   └── release.ps1 / .bat      # 用 GitHub REST API 建 Release 并上传产物
+├── tools/sfx/
+│   └── launcher.cpp            # 单文件启动器（纯 Win32，解包到 %TEMP% 后运行、退出即清理）
 ├── tests/
 │   ├── CMakeLists.txt
 │   ├── tst_board.cpp           # 10 例：棋盘布置/删除/命中/沉没
@@ -677,7 +682,14 @@ enum class Kind { Empty, Selected, Miss, Hit, VolleyCover, ShipHead, ShipBody, G
 
 ### 13.3 工程卫生
 
-- 根目录的生成物残留（`ui_rules.h`、`.qmake.stash`、3 个 `.pro.user.*` 备份、v1.0.0 的 exe 副本）已于 2026-12-08 清理；文档与截图已归入 `docs/`。`Makefile*`、`object_script.*` 仍可能由 qmake 生成，用完即弃。
+- 打包链路已脚本化：`scripts/build_exe.ps1` 负责 Release 构建 + windeployqt + 单文件封装，
+  `scripts/release.ps1` 走 REST API 发 Release。**不要**再把 exe/apk 传进仓库，产物只放 GitHub Releases。
+- 单文件 exe 的原理：负载以 RCDATA（资源 ID 1）编进 `tools/sfx/launcher.cpp`，启动时释放到
+  `%TEMP%\BattleShip-XXXXXXXX`，子进程退出后递归删除。改了负载格式必须同时改 `launcher.cpp` 与 `build_exe.ps1`。
+- windeployqt 在这套 Qt（5.14.2 mingw73_64）上**不能传 `--release`**：插件会被判成 debug，
+  传了反而报 "Unable to find the platform plugin"。
+- MinGW 架构必须与 Qt 对齐（Qt 目录 `mingw73_64` → 只用 `*_64` 的 MinGW），混用会在链接期报 undefined reference。
+- `Makefile*`、`object_script.*` 仍可能由 qmake 生成，用完即弃。
 - `resources/Image/GameBackground.png` **未被 `res.qrc` 引用**，是游离资源。
 - `CMakeLists.txt` 与 `BattleShip.pro` 两份源文件清单需手工同步，新增文件容易只改一处。
 - Qt6 迁移未做。潜在阻塞点：`enterEvent(QEvent*)`（Qt6 为 `QEnterEvent*`）、`QFont::setWeight(int)`（Qt6 需 `QFont::Weight`）、`QFontDatabase()` 构造函数（Qt6 起为静态类）。

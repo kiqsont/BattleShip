@@ -119,13 +119,45 @@ mingw32-make
 
 `BattleShip.pro` 与 `CMakeLists.txt` 的源文件清单需手工保持同步——新增源文件时两处都要加。
 
-测试是 QtTest，共 41 例，直接链接静态库、无需显示器（`tst_ui` 用 `-platform offscreen`）：
+测试是 QtTest，共 50 例，直接链接静态库、无需显示器（`tst_ui` 用 `-platform offscreen`）：
 
 | 目标 | 用例 | 覆盖 |
 | --- | ---: | --- |
 | `tst_board` | 10 | 布置/越界/重叠、整艘删除、命中与击沉、编制剩余数、齐射遮盖标记、随机布阵 |
 | `tst_gamesession` | 10 | 回合、额度、齐射、胜负归属、重开清空、齐射格标记 |
-| `tst_ui` | 21 | 页面导航、拖放落子与虚影、方向轮换、点击连通性、布局、齐射贴图、随机按钮 |
+| `tst_fleet` | 6 | 舰队存量汇总：空盘、满编、排序、击沉、受创、全沉 |
+| `tst_ui` | 24 | 页面导航、拖放落子与虚影、方向轮换、点击连通性、布局、齐射贴图、随机按钮、对局情况浮窗 |
+
+### 打包成单文件 exe
+
+双击 `scripts\build_exe.bat`，或直接跑脚本：
+
+```
+.\scripts\build_exe.ps1                                    # 产出 dist\BattleShip-1.0.0-win64.exe
+.\scripts\build_exe.ps1 -Version 1.0.1                     # 换版本号
+.\scripts\build_exe.ps1 -QtDir D:\Qt\5.14.2\mingw73_64      # 指定 Qt
+```
+
+流程：CMake Release 构建 → `windeployqt` 收集运行库 → 把这些文件作为 RCDATA 资源编进 Win32 启动器。
+因此**不需要 7-Zip / NSIS / Enigma Virtual Box 之类的打包工具**，只要求本机已有 Qt + MinGW + CMake。
+
+产物不依赖任何外部文件：启动时把 22 个运行库释放到 `%TEMP%\BattleShip-XXXXXXXX`，拉起主程序，
+退出后删除该目录。脚本结束时会打印体积与 SHA-256，可直接贴进 Release 说明。
+
+- 启动器：`tools/sfx/launcher.cpp`（纯 Win32，不链接 Qt）
+- 打包脚本：`scripts/build_exe.ps1`
+
+### 发布到 GitHub Release
+
+```
+$env:GITHUB_TOKEN = "ghp_xxx"        # Personal Access Token，勾 repo 权限
+.\scripts\release.ps1 -Version 1.0.1 -Notes "修复了什么"
+.\scripts\release.ps1 -Version 1.0.1 -DryRun   # 只打印计划，不发请求
+```
+
+也可以双击 `scripts\release.bat`。脚本走 GitHub REST API，不依赖 `gh` CLI：
+找到或创建 tag `v<version>` 的 Release → **删掉同名旧资产** → 上传 `dist\BattleShip-<version>-win64.exe` → 打印下载地址。
+换版本号时记得同步 `-Version`；同版本号会覆盖原有资产。
 
 ---
 
