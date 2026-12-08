@@ -155,15 +155,30 @@ void main() {
     expect(session.board(Side.player1).ships.first.type, ShipType.submarine);
   });
 
+  // 方向文案按「船头（箭头）朝哪」标，而布舰页初始 Direction 是 down
+  // （船体向下延伸 → 船头朝上），所以开局显示的是「↑ 向上」。
+  // 点一下按 up → right → down → left 的顺序循环，四步刚好转回原点。
   testWidgets('方向按钮点按循环切换', (WidgetTester tester) async {
     final GameSession session = GameSession();
     await tester.pumpWidget(buildApp(session));
     await tester.pumpAndSettle();
 
-    expect(find.text('↓ 向下'), findsOneWidget);
-    await tester.tap(find.text('↓ 向下'));
-    await tester.pumpAndSettle();
-    expect(find.text('← 向左'), findsOneWidget);
+    // Direction 枚举顺序是 up / down / left / right，nextDirection 取下一个下标，
+    // 所以按下标走一圈是 down → left → right → up，文案按船头方向再对调一次：
+    // down=↑向上、left=→向右、right=←向左、up=↓向下。
+    const List<String> labels = <String>[
+      '↑ 向上', // 初始：Direction.down（船体向下延伸，船头朝上）
+      '→ 向右', // Direction.left
+      '← 向左', // Direction.right
+      '↓ 向下', // Direction.up
+      '↑ 向上', // 转回起点
+    ];
+    for (int i = 0; i < labels.length - 1; i++) {
+      expect(find.text(labels[i]), findsOneWidget, reason: '第 $i 步应显示 ${labels[i]}');
+      await tester.tap(find.text(labels[i]));
+      await tester.pumpAndSettle();
+    }
+    expect(find.text(labels.last), findsOneWidget);
   });
 
   testWidgets('宽屏自动改用左侧竖栏（800x600 默认测试尺寸）',
