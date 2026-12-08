@@ -93,6 +93,14 @@ scripts\build_apk.bat release nopause :: release + 不暂停（CI / 调用方）
 adb install -r dist/BattleShip-v1.1.0-2-release.apk
 ```
 
+发布到 GitHub Release（走 REST API，不依赖 gh CLI，需要 `GITHUB_TOKEN`）：
+
+```powershell
+$env:GITHUB_TOKEN = "ghp_xxx"
+.\scripts\release_apk.ps1 -Version 1.1.0 -NotesFile .\docs\release-notes-v1.1.0-mobile.md
+.\scripts\release_apk.ps1 -Version 1.1.0 -DryRun    # 只看计划，不发请求
+```
+
 ---
 
 ## 常用命令与出包
