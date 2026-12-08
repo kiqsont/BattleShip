@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Battleship 图标 · 原型优化版</title>
+<style>
+  :root{
+    --ink:#16130f; --ink-soft:#3f3932; --muted:#8d857a;
+    --paper:#faf8f2; --paper-deep:#d8d1c2; --seal:#b0382a;
+    --bg:#121110; --card:#1c1a18; --line:#302c28; --text:#efeae1; --dim:#9c948a;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);font-family:"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+       padding:38px 34px 52px;line-height:1.55}
+  .wrap{max-width:1080px;margin:0 auto}
+  h1{font-size:22px;font-weight:600}
+  h1 span{color:var(--muted);font-weight:400;font-size:14px;margin-left:10px}
+  .lede{margin-top:10px;color:var(--dim);font-size:13px;max-width:780px}
+  h2{font-size:12px;font-weight:600;letter-spacing:1.3px;color:var(--muted);
+     margin:32px 0 14px;padding-bottom:8px;border-bottom:1px solid var(--line);text-transform:uppercase}
+  .hero{display:flex;gap:20px;flex-wrap:wrap}
+  .stage{border-radius:14px;padding:24px;display:flex;align-items:center;justify-content:center}
+  .stage.light{background:var(--paper)}
+  .stage.dark{background:#2a2724}
+  .stage img{width:230px;height:230px;image-rendering:pixelated;display:block}
+  .sizes{display:flex;gap:20px;align-items:flex-end;flex-wrap:wrap}
+  .sb{text-align:center}
+  .sb img{display:block;image-rendering:pixelated;margin:0 auto}
+  .sb .cap{font-family:Consolas,monospace;font-size:10.5px;color:var(--muted);margin-top:6px}
+  .ba{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .ba figure{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px}
+  .ba img{width:100%;display:block;border-radius:6px;image-rendering:auto}
+  .ba figcaption{font-size:11.5px;color:var(--dim);margin-top:8px}
+  .ba b{color:var(--text);font-weight:600}
+  table{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:4px}
+  th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--muted);font-weight:500;font-size:11.5px}
+  td code{font-family:Consolas,monospace;font-size:11.5px;color:var(--paper-deep)}
+  .ok{color:#7d9a6a}.warn{color:#c9764f}
+  footer{margin-top:30px;border-top:1px solid var(--line);padding-top:16px;font-size:11.5px;color:var(--dim)}
+  footer li{margin:4px 0 0 16px}
+</style>
+</head>
+<body><div class="wrap">
+
+<h1>Battleship <span>应用图标 · 原型优化版（v4）</span></h1>
+<p class="lede">按你的判定：保留原型那张的舰体团块与灰／墨配色，不动它的轮廓走向，只修掉影响使用的毛病。舰体剪影是从原型直接提取的（降采样→只在准星环穿过的位置补缝）；准星、舷号 B、水线则按参考图重绘，为「粗环＋四条贯通长臂＋东北／西南斜向锁定线」。</p>
+
+<h2>成品</h2>
+<div class="hero">
+  <div class="stage light"><img src="export-v4/battleship-icon-1024.png" alt="亮底"></div>
+  <div class="stage dark"><img src="export-v4/battleship-icon-1024.png" alt="深底"></div>
+</div>
+
+<h2>真实尺寸（1:1，未平滑）</h2>
+<div class="sizes">
+  <div class="sb"><img src="export-v4/battleship-icon-256.png" width="128" height="128"><div class="cap">256</div></div>
+  <div class="sb"><img src="export-v4/battleship-icon-64.png" width="64" height="64"><div class="cap">64</div></div>
+  <div class="sb"><img src="export-v4/battleship-icon-48.png" width="48" height="48"><div class="cap">48</div></div>
+  <div class="sb"><img src="export-v4/battleship-icon-32.png" width="32" height="32"><div class="cap">32</div></div>
+  <div class="sb"><img src="export-v4/battleship-icon-24.png" width="24" height="24"><div class="cap">24</div></div>
+  <div class="sb"><img src="export-v4/battleship-icon-16.png" width="16" height="16"><div class="cap">16</div></div>
+</div>
+
+<h2>改了什么</h2>
+<div class="ba">
+  <figure>
+    <img src="../round4/16_bit_pixel_art_square_app_ic_2026-12-08T17-28-15.png" alt="原型">
+    <figcaption><b>原型</b>：准星是细环，环绕线粗细不匀、左右臂与环脱开；B 偏小、右侧笔画含糊；水线散乱；右下角带生成水印。</figcaption>
+  </figure>
+  <figure>
+    <img src="export-v4/battleship-icon-512.png" alt="优化版">
+    <figcaption><b>优化版</b>：准星改成粗环（4 格厚）＋四条贯通长臂＋东北／西南两条斜向锁定线，与参考图一致；B 放大到 11×12 并重绘笔画；水线下移避开准星下臂；无水印。</figcaption>
+  </figure>
+</div>
+
+<h2>小尺寸实测</h2>
+<table>
+  <tr><th>尺寸</th><th>结果</th><th>说明</th></tr>
+  <tr><td><code>512 / 256 / 128</code></td><td class="ok">通过</td><td>舰体阶梯、塔状突出、准星环、B、水线全部清楚</td></tr>
+  <tr><td><code>64 / 48 / 32</code></td><td class="ok">通过</td><td>环与 B 完整；水线与细部开始合并成色块</td></tr>
+  <tr><td><code>24</code></td><td class="warn">勉强</td><td>B 仍可辨，准星四臂与环粘连</td></tr>
+  <tr><td><code>16</code></td><td class="warn">退化</td><td>只剩「红环 + 白块」，字母不可读</td></tr>
+</table>
+
+<footer>
+  <b>文件</b>
+  <ul>
+    <li><code>export-v4/battleship-icon-{1024…16}.png</code>、<code>export-v4/battleship.ico</code>（七档尺寸）</li>
+    <li><code>master/build_icon_v4.py</code> — 剪影提取 + 重绘脚本，可重跑</li>
+  </ul>
+  <p style="margin-top:10px"><b>当前取舍</b>：舰体沿用原型的团块轮廓，因此它更像「一团压过来的舰影」，不是考据级战舰侧视图。若要更强的战舰识别度，可在现有轮廓上补两座炮塔与长炮管。16px 仍需单独画简版。尚未接入 exe / APK 图标资源，也未实机验证。</p>
+</footer>
+
+</div></body></html>
