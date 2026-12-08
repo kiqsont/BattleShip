@@ -23,6 +23,8 @@ add_library(battleship_core STATIC
     src/core/Ship.cpp
     src/core/Board.h
     src/core/Board.cpp
+    src/core/FleetSummary.h
+    src/core/FleetSummary.cpp
     src/core/GameSession.h
     src/core/GameSession.cpp
 )
@@ -51,6 +53,8 @@ add_library(battleship_ui STATIC
     src/ui/PlacementView.cpp
     src/ui/BattleView.h
     src/ui/BattleView.cpp
+    src/ui/FleetStatusDialog.h
+    src/ui/FleetStatusDialog.cpp
     src/ui/RulesView.h
     src/ui/RulesView.cpp
     src/ui/MenuButton.h

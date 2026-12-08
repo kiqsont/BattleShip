@@ -13,6 +13,7 @@ SOURCES += \
     src/core/Rules.cpp \
     src/core/Ship.cpp \
     src/core/Board.cpp \
+    src/core/FleetSummary.cpp \
     src/core/GameSession.cpp \
     src/ui/Pixmaps.cpp \
     src/ui/CellButton.cpp \
@@ -22,6 +23,7 @@ SOURCES += \
     src/ui/TurnBar.cpp \
     src/ui/PlacementView.cpp \
     src/ui/BattleView.cpp \
+    src/ui/FleetStatusDialog.cpp \
     src/ui/Theme.cpp \
     src/ui/GameControls.cpp \
     src/ui/MenuButton.cpp \
@@ -34,6 +36,7 @@ HEADERS += \
     src/core/Rules.h \
     src/core/Ship.h \
     src/core/Board.h \
+    src/core/FleetSummary.h \
     src/core/GameSession.h \
     src/ui/Pixmaps.h \
     src/ui/CellButton.h \
@@ -43,6 +46,7 @@ HEADERS += \
     src/ui/TurnBar.h \
     src/ui/PlacementView.h \
     src/ui/BattleView.h \
+    src/ui/FleetStatusDialog.h \
     src/ui/Theme.h \
     src/ui/GameControls.h \
     src/ui/MenuButton.h \

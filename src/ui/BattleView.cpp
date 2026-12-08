@@ -1,6 +1,7 @@
 #include "ui/BattleView.h"
 
 #include "ui/BoardWidget.h"
+#include "ui/FleetStatusDialog.h"
 #include "ui/GameControls.h"
 #include "ui/Theme.h"
 #include "ui/TurnBar.h"
@@ -67,6 +68,13 @@ BattleView::BattleView(GameSession* session, QWidget* parent)
     top->setContentsMargins(0, 0, 0, 0);
     top->setSpacing(6);
     top->addWidget(m_bars[0], 1);
+    // 「对局情况」紧挨返回按钮：只读战报，不改动任何对局状态。
+    auto* status = new ThemeButton(QStringLiteral("对局情况"), this);
+    status->setFixedWidth(88);
+    status->setToolTip(QStringLiteral("查看双方舰队还剩哪些舰、各挨了几发"));
+    top->addWidget(status, 0);
+    connect(status, &ThemeButton::clicked, this, &BattleView::showFleetStatus);
+
     auto* back = new ThemeButton(QStringLiteral("返回主菜单"), this);
     back->setFixedWidth(96);
     top->addWidget(back, 0);
@@ -232,6 +240,13 @@ void BattleView::onCancel(Side attacker)
     m_session->cancelVolley(attacker);
     m_bars[index(attacker)]->clearInput();
     m_bars[index(attacker)]->clearHits();
+}
+
+void BattleView::showFleetStatus()
+{
+    auto* dialog = new FleetStatusDialog(*m_session, this);
+    dialog->setAttribute(Qt::WA_DeleteOnClose);
+    dialog->open();
 }
 
 void BattleView::onFinished(Side winner)

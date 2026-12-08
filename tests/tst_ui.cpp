@@ -1,8 +1,10 @@
+#include "core/FleetSummary.h"
 #include "core/GameSession.h"
 #include "core/Rules.h"
 #include "ui/BattleView.h"
 #include "ui/BoardWidget.h"
 #include "ui/CellButton.h"
+#include "ui/FleetStatusDialog.h"
 #include "ui/MainWindow.h"
 #include "ui/PlacementView.h"
 #include "ui/RulesView.h"
@@ -55,6 +57,9 @@ private slots:
     void battleBackButtonRequestsExit();
     void turnBarUsesFireWording();
     void restartingBattleDoesNotDuplicateCells();
+    void battleStatusButtonOpensFleetDialog();
+    void fleetDialogShowsBothFleets();
+    void fleetDialogClosesOnEscape();
 };
 
 namespace {
@@ -619,6 +624,90 @@ void UiTest::restartingBattleDoesNotDuplicateCells()
     view.startBattle();
     view.startBattle();
     QCOMPARE(view.findChildren<ui::CellButton*>().size(), expected);
+}
+
+
+void UiTest::battleStatusButtonOpensFleetDialog()
+{
+    GameSession session;
+    ui::BattleView view(&session);
+    view.resize(660, 900);
+    view.startBattle();
+
+    QPushButton* status = firstByText<QPushButton>(&view, QStringLiteral("对局情况"));
+    QVERIFY(status != nullptr);
+    QVERIFY(status->isEnabled());
+
+    status->click();
+
+    auto* dialog = view.findChild<ui::FleetStatusDialog*>();
+    QVERIFY(dialog != nullptr);
+    QVERIFY(dialog->isVisible());
+    QVERIFY(dialog->isModal());
+    // 遮罩铺满整块对战区，卡片宽度固定 420，不能随窗口一起被拉扁
+    QCOMPARE(dialog->size(), view.size());
+    QCOMPARE(dialog->cardRect().width(), ui::FleetStatusDialog::kCardWidth);
+    QVERIFY(dialog->cardRect().height() < view.height());
+}
+
+void UiTest::fleetDialogShowsBothFleets()
+{
+    GameSession session;
+    QVERIFY(session.board(Side::Player1).place(ShipType::Battleship, Coord(0, 0), Direction::Down));
+    QVERIFY(session.board(Side::Player1).place(ShipType::Destroyer, Coord(5, 5), Direction::Down));
+    QVERIFY(session.board(Side::Player2).place(ShipType::Cruiser, Coord(0, 0), Direction::Right));
+
+    ui::BattleView view(&session);
+    view.resize(660, 900);
+    view.startBattle();
+
+    // 开打之后再打靶：beginBattle() 会清空命中记录
+    Board& p1 = session.board(Side::Player1);
+    for (int row = 0; row < 4; ++row)
+        p1.shoot(Coord(row, 0));   // 战舰整艘沉没
+    session.board(Side::Player2).shoot(Coord(0, 0)); // 巡洋舰挨一发
+
+    QPushButton* status = firstByText<QPushButton>(&view, QStringLiteral("对局情况"));
+    QVERIFY(status != nullptr);
+    status->click();
+
+    auto* dialog = view.findChild<ui::FleetStatusDialog*>();
+    QVERIFY(dialog != nullptr);
+
+    const SideFleet p1Fleet = dialog->fleet(Side::Player1);
+    QCOMPARE(p1Fleet.total, 2);
+    QCOMPARE(p1Fleet.sunk, 1);
+    QCOMPARE(p1Fleet.remaining, 1);
+    QCOMPARE(p1Fleet.hitCells, 4);
+
+    const SideFleet p2Fleet = dialog->fleet(Side::Player2);
+    QCOMPARE(p2Fleet.total, 1);
+    QCOMPARE(p2Fleet.sunk, 0);
+    QCOMPARE(p2Fleet.hitCells, 1);
+
+    QCOMPARE(dialog->currentSide(), Side::Player1);
+}
+
+void UiTest::fleetDialogClosesOnEscape()
+{
+    GameSession session;
+    ui::BattleView view(&session);
+    view.resize(660, 900);
+    view.startBattle();
+
+    QPushButton* status = firstByText<QPushButton>(&view, QStringLiteral("对局情况"));
+    QVERIFY(status != nullptr);
+    status->click();
+
+    QPointer<ui::FleetStatusDialog> dialog = view.findChild<ui::FleetStatusDialog*>();
+    QVERIFY(dialog != nullptr);
+    QVERIFY(dialog->isVisible());
+
+    QTest::keyClick(dialog, Qt::Key_Escape);
+
+    QVERIFY(dialog.isNull() || !dialog->isVisible());
+    // 关掉浮窗只是关浮窗：对战状态原样保留
+    QCOMPARE(session.phase(), GameSession::Phase::Battle);
 }
 
 QTEST_MAIN(UiTest)

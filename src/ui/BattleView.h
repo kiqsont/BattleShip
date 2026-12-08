@@ -28,6 +28,9 @@ public:
     /// 开新一局：重置 session（齐射遮盖标记由 Board 统一清空）并刷新界面。
     void startBattle();
 
+    /// 打开只读的「对局情况」浮窗（双方存量战报）。
+    void showFleetStatus();
+
 signals:
     void exitRequested();
 
