@@ -11,6 +11,7 @@ ThemeData buildAppTheme() {
 
   return ThemeData(
     useMaterial3: true,
+    fontFamily: 'NotoSansSC',
     colorScheme: scheme.copyWith(
       primary: AppColors.ink,
       onPrimary: AppColors.white,

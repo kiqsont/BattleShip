@@ -76,7 +76,7 @@ class ShipPalette extends StatelessWidget {
       decoration: BoxDecoration(
         color: const Color(0xFFF1ECE2),
         border: Border(
-          right: side
+          left: side
               ? const BorderSide(color: AppColors.hairline)
               : BorderSide.none,
           top: side
@@ -90,7 +90,7 @@ class ShipPalette extends StatelessWidget {
     );
   }
 
-  /// 左侧竖栏：所有按钮等分整个可用高度，宽度由布舰页分配。
+  /// 右侧竖栏：所有按钮等分整个可用高度，宽度由布舰页分配。
   /// 全用 Expanded，任何屏幕高度下都不会溢出。
   Widget _sidebar() {
     final List<Widget> buttons = <Widget>[

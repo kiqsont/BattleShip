@@ -73,3 +73,6 @@ release/
 Thumbs.db
 .DS_Store
 desktop.ini
+
+# Go 启动器内嵌的 Web 产物（构建时由 build/web 复制生成，不入库）
+tools/weblauncher/web/

@@ -148,13 +148,13 @@ class _PlacementPageState extends State<PlacementPage> {
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: <Widget>[
-                          SizedBox(width: plan.extent, child: palette),
                           Expanded(
                             child: Padding(
                               padding: EdgeInsets.all(pad),
                               child: Center(child: grid),
                             ),
                           ),
+                          SizedBox(width: plan.extent, child: palette),
                         ],
                       ),
                     )
