@@ -1,12 +1,12 @@
-# BattleShip 移动端 v1.1.0
+# BattleShip 移动端 v1.0.1
 
-`BattleShip-1.0.1-android.apk` · 45.56 MB · Android 5.0+（minSdk 21）
+`BattleShip-1.0.1-android.apk` · 45.57 MB · Android 7.0+（minSdk 24）
 
-> 文件名跟 Release tag 对齐；APK 应用内版本是 1.1.0。
+> 文件名跟 Release tag 对齐；APK 应用内版本同为 1.0.1（`1.0.1+3`）。
 
 > 与桌面版 exe 一起挂在 [Release v1.0.1](https://github.com/kiqsont/BattleShip/releases/tag/v1.0.1) 下。
 
-- SHA-256：`227dd141c2a4d49734e4f1855dc913e234bb287f61c0739ed800ae11434720f0`
+- SHA-256：`b3f4822aaaa2d981d76382ce1b782b989d0ab64437c3a8e3ffeec6d57b930a0e`
 - 由 `flutter-mobile` 分支源码编译（Flutter 3.47 stable / release）
 - 签名沿用 Flutter 模板的 debug keystore：**可直接安装，但不能上架应用商店**
 
@@ -26,6 +26,7 @@
 ## 其它
 
 - 顺手修了布舰页「方向按钮」的回归用例（文案按船头朝向标，初始应是「↑ 向上」）
+- 应用图标替换为像素风 BattleShip 图标（朱红准星 + 舷号 B），并补上 Android 自适应图标
 - 全量 `flutter test` 45 例通过，`flutter analyze` 无告警
 
 ## 安装

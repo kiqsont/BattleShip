@@ -5,7 +5,7 @@ Qt/C++ 桌面版海战棋的 Flutter 移植版。**双人同设备**、回合制
 视觉沿用原版的黑白漫画风：墨（近黑）、纸（暖白）、朱红（点缀）三色，棋盘与所有标记都用 `CustomPainter` 自绘，不依赖平台控件。
 
 > **下载**：APK 与桌面版 exe 放在同一个 Release —— [Releases · v1.0.1](https://github.com/kiqsont/BattleShip/releases/tag/v1.0.1)，
-> Android 资产名 `BattleShip-1.0.1-android.apk`（文件名跟 tag 对齐，APK 应用内版本 1.1.0；签名沿用 Flutter 模板的 debug keystore，可直接安装但不能上架应用商店）。
+> Android 资产名 `BattleShip-1.0.1-android.apk`（文件名跟 tag 对齐，APK 应用内版本 1.0.1；签名沿用 Flutter 模板的 debug keystore，可直接安装但不能上架应用商店）。
 
 > **分支约定**：`main` 是 Qt 5 / C++17 桌面版（有自己的 README）；`flutter-mobile` 是独立的 orphan 分支，只含 Flutter 工程与 `docs/`，**不含任何 Qt 源码、不继承 Qt 的提交历史**。切换分支时根目录的 `README.md` 会跟着切换，本文即 Flutter 版说明。
 
@@ -85,12 +85,12 @@ scripts\build_apk.bat debug           :: debug 包
 scripts\build_apk.bat release nopause :: release + 不暂停（CI / 调用方）
 ```
 
-输出 `dist\BattleShip-v<版本>-<模式>.apk`（当前为 `dist\BattleShip-v1.1.0-2-release.apk`，约 45 MB），日志 `build\build_apk_log.txt`，Flutter 原始产物仍留在 `build\app\outputs\flutter-apk\`。`dist/`、`*.apk`、`build/` 都在 `.gitignore` 里，不入库。
+输出 `dist\BattleShip-v<版本>-<模式>.apk`（当前为 `dist\BattleShip-v1.0.1-3-release.apk`，约 45 MB），日志 `build\build_apk_log.txt`，Flutter 原始产物仍留在 `build\app\outputs\flutter-apk\`。`dist/`、`*.apk`、`build/` 都在 `.gitignore` 里，不入库。
 
 安装到已连接的设备：
 
 ```bash
-adb install -r dist/BattleShip-v1.1.0-2-release.apk
+adb install -r dist/BattleShip-v1.0.1-3-release.apk
 ```
 
 发布到 GitHub Release（走 REST API，不依赖 gh CLI，需要 `GITHUB_TOKEN`）：
@@ -98,9 +98,9 @@ adb install -r dist/BattleShip-v1.1.0-2-release.apk
 ```powershell
 $env:GITHUB_TOKEN = "ghp_xxx"
 # 追加到已有的桌面版 Release（APK 与 exe 同页）
-.\scripts\release_apk.ps1 -Version 1.1.0 -Tag v1.0.1 -NotesFile .\docs\release-notes-v1.1.0-mobile.md
+.\scripts\release_apk.ps1 -Version 1.0.1 -Tag v1.0.1 -NotesFile .\docs\release-notes-v1.0.1-mobile.md
 # 不带 -Tag 则按 -Version 找/建 v<Version> 的 Release
-.\scripts\release_apk.ps1 -Version 1.1.0 -DryRun    # 只看计划，不发请求
+.\scripts\release_apk.ps1 -Version 1.0.1 -DryRun    # 只看计划，不发请求
 ```
 
 ---

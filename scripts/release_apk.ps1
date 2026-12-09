@@ -9,14 +9,14 @@
 
 .EXAMPLE
     $env:GITHUB_TOKEN = "ghp_xxx"
-    .\scripts\release_apk.ps1 -Version 1.1.0
-    .\scripts\release_apk.ps1 -Version 1.1.0 -NotesFile .\docs\release-notes-v1.1.0-mobile.md
-    .\scripts\release_apk.ps1 -Version 1.1.0 -Tag v1.0.1   # 追加到桌面版那个 Release
-    .\scripts\release_apk.ps1 -Version 1.1.0 -DryRun
+    .\scripts\release_apk.ps1 -Version 1.0.1
+    .\scripts\release_apk.ps1 -Version 1.0.1 -NotesFile .\docs\release-notes-v1.0.1-mobile.md
+    .\scripts\release_apk.ps1 -Version 1.0.1 -Tag v1.0.1   # 追加到桌面版那个 Release
+    .\scripts\release_apk.ps1 -Version 1.0.1 -DryRun
 #>
 [CmdletBinding()]
 param(
-    [string]$Version = "1.1.0",
+    [string]$Version = "1.0.1",
     [string]$Asset = "",
     [string]$Repo = "kiqsont/BattleShip",
     [string]$Tag = "",
