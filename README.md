@@ -96,11 +96,14 @@ Flutter 版在移植后继续演进的界面细节（本 Qt 版没有）：对�
 
 ## 快速开始
 
-### 直接运行（Windows 64 位）
+### 直接运行（Windows 64 位 / Android）
 
-从 [Releases · v1.0.1](https://github.com/kiqsont/BattleShip/releases/tag/v1.0.1) 下载 `BattleShip-1.0.1-win64.exe`。**只有一个 exe，双击即玩**：无需安装、无需 Qt 环境、无需手动解压；运行时把随附的运行库释放到系统临时目录，退出后自动清理。首次启动会有几秒释放过程。
+桌面版与移动端**同版本号、同页发布**：版本号以 Release tag 为准（当前 `v1.0.1`），两个分支各自出包，资产名分别是 `BattleShip-1.0.1-win64.exe` 与 `BattleShip-1.0.1-android.apk`。
 
-> 仓库已公开，无需登录即可下载。该 exe 由 Qt 5.14.2 / MinGW 7.3 64-bit 从 main 分支源码 Release 编译（v1.0.1 资产于 2026-12-08 用 `scripts/build_exe.ps1` 打包）；本次更新内容与 SHA-256 见 Release 说明。
+- **Windows**：从 [Releases · v1.0.1](https://github.com/kiqsont/BattleShip/releases/tag/v1.0.1) 下载 `BattleShip-1.0.1-win64.exe`。**只有一个 exe，双击即玩**：无需安装、无需 Qt 环境、无需手动解压；运行时把随附的运行库释放到系统临时目录，退出后自动清理。首次启动会有几秒释放过程。
+- **Android**：同一页下载 `BattleShip-1.0.1-android.apk`，`adb install -r` 或直接传输安装即可（minSdk 24，即 Android 7.0+；签名沿用 Flutter 模板的 debug keystore，可安装但不可上架商店）。APK 由 `flutter-mobile` 分支构建，应用内版本同为 `1.0.1`。
+
+> 仓库已公开，无需登录即可下载。exe 由 Qt 5.14.2 / MinGW 7.3 64-bit 从 main 分支源码 Release 编译（`scripts/build_exe.ps1` 打包）；APK 由 `flutter-mobile` 分支编译（`scripts/build_apk.bat` 打包）；两者更新内容与 SHA-256 见 Release 说明。
 
 ### 从源码构建
 
