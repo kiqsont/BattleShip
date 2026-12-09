@@ -11,7 +11,10 @@ import (
 	"os"
 	"os/exec"
 	"path"
+	"path/filepath"
+	"runtime"
 	"strings"
+	"time"
 )
 
 //go:embed web
@@ -23,6 +26,17 @@ func main() {
 	flag.Parse()
 
 	registerMime()
+
+	// 单实例：已有一个实例在跑时直接复用它的地址，避免反复双击堆出多个服务。
+	if *portFlag == 0 {
+		if url, ok := runningInstance(); ok {
+			fmt.Println("BattleShip Web 已在运行:", url)
+			if !*noopen {
+				openBrowser(url)
+			}
+			return
+		}
+	}
 
 	sub, err := fs.Sub(embedded, "web")
 	if err != nil {
@@ -58,6 +72,11 @@ func main() {
 	addr := ln.Addr().(*net.TCPAddr)
 	url := fmt.Sprintf("http://127.0.0.1:%d/", addr.Port)
 
+	if f := stateFile(); f != "" {
+		_ = os.WriteFile(f, []byte(fmt.Sprint(addr.Port)), 0o644)
+		defer func() { _ = os.Remove(f) }()
+	}
+
 	fmt.Println("==============================================")
 	fmt.Println(" BattleShip Web")
 	fmt.Println(" " + url)
@@ -86,10 +105,58 @@ func registerMime() {
 	_ = mime.AddExtensionType(".json", "application/json; charset=utf-8")
 }
 
-func openBrowser(url string) {
-	err := exec.Command("rundll32", "url.dll,FileProtocolHandler", url).Start()
-	if err == nil {
-		return
+// stateFile 返回记录当前实例端口的文件，用于单实例复用。
+func stateFile() string {
+	dir, err := os.UserConfigDir()
+	if err != nil {
+		return ""
 	}
-	_ = exec.Command("cmd", "/c", "start", "", url).Start()
+	dir = filepath.Join(dir, "BattleShipWeb")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return ""
+	}
+	return filepath.Join(dir, "port")
+}
+
+// runningInstance 通过端口文件探测已有实例是否存活，返回它的访问地址。
+func runningInstance() (string, bool) {
+	f := stateFile()
+	if f == "" {
+		return "", false
+	}
+	raw, err := os.ReadFile(f)
+	if err != nil {
+		return "", false
+	}
+	port := strings.TrimSpace(string(raw))
+	if port == "" {
+		return "", false
+	}
+	url := "http://127.0.0.1:" + port + "/"
+	client := &http.Client{Timeout: 800 * time.Millisecond}
+	resp, err := client.Get(url)
+	if err != nil {
+		return "", false
+	}
+	_ = resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return "", false
+	}
+	return url, true
+}
+
+func openBrowser(url string) {
+	switch runtime.GOOS {
+	case "darwin":
+		// macOS：open 会交给默认浏览器处理
+		_ = exec.Command("open", url).Start()
+	case "windows":
+		err := exec.Command("rundll32", "url.dll,FileProtocolHandler", url).Start()
+		if err == nil {
+			return
+		}
+		_ = exec.Command("cmd", "/c", "start", "", url).Start()
+	default:
+		_ = exec.Command("xdg-open", url).Start()
+	}
 }
