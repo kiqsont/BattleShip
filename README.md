@@ -42,6 +42,18 @@ Flutter 版在移植后继续演进的界面细节（本 Qt 版没有）：对�
 
 ---
 
+## 浏览器 / Web 版
+
+把 Flutter 移植版直接编译成 Web 应用，再封装成一个 **Windows 单文件 exe**：双击即在本机拉起一个临时静态服务，并自动用默认浏览器打开游戏；关掉命令行窗口即停止。无需安装 Qt / Python / Node，也不依赖联网。
+
+- **下载**：[Releases · v1.0.1](https://github.com/kiqsont/BattleShip/releases/tag/v1.0.1) → `BattleShip-1.0.1-web-win64.zip`，解压后双击 `BattleShip-1.0.1-web.exe`。
+- **技术栈**：Flutter Web（Dart / `provider`，与移动端同一套代码）+ Go 内嵌启动器（`//go:embed` 把全部 Web 资源打进 exe，纯静态、无外部依赖）。
+- **可离线**：中文字体 Noto Sans SC 与 canvaskit 均已内置，断网也能玩；中文渲染不依赖在线字体。
+- **版式**：布阵页的舰种与操作按钮位于棋盘**右侧**（窄屏自动改为棋盘下方横栏）。
+- **限制**：exe 包仅支持 Windows 64 位；Web 产物本身是纯静态站点，也可部署到任意静态托管供 macOS / Linux / 手机浏览器访问。
+
+---
+
 ## 玩法
 
 ### 舰队编制
