@@ -42,21 +42,16 @@ Flutter 版在移植后继续演进的界面细节（本 Qt 版没有）：对�
 
 ---
 
-## 浏览器 / Web 版（Windows / macOS）
+## 浏览器 / Web 版
 
-把 Flutter 移植版直接编译成 Web 应用，再用一个 Go 启动器把全部 Web 资源内嵌进去：双击即在本机拉起一个临时静态服务，并自动用默认浏览器打开游戏；关掉窗口即停止。无需安装 Qt / Python / Node，也不依赖联网。同一份源码交叉编译出三个平台的制品。
+把 Flutter 移植版直接编译成 Web 应用：Web 产物本身是纯静态站点，既可以封装成 **Windows 单文件 exe** 离线分发，也可以直接托管到静态站点，用任意设备（macOS / Linux / 手机）的浏览器打开，无需安装任何东西。
 
-- **下载**：[Releases · v1.0.1](https://github.com/kiqsont/BattleShip/releases/tag/v1.0.1)
-  - **Windows 64 位**：[`BattleShip-1.0.1-web-win64.zip`](https://github.com/kiqsont/BattleShip/releases/download/v1.0.1/BattleShip-1.0.1-web-win64.zip) → 解压后双击 `BattleShip-1.0.1-web.exe`。
-  - **macOS 13+**：[`BattleShip-1.0.1-web-macos.zip`](https://github.com/kiqsont/BattleShip/releases/download/v1.0.1/BattleShip-1.0.1-web-macos.zip) → 解压后双击 `BattleShip.app`；内含 Apple Silicon 与 Intel 两个架构，启动脚本自动选择。
-- **技术栈**：Flutter Web（Dart / `provider`，与移动端同一套代码）+ Go 内嵌启动器（`//go:embed` 把全部 Web 资源打进可执行文件，纯静态、无外部依赖）。`tools/build_mac_app.py` 负责组装 `.app` bundle 与打包。
+- **在线玩**：<https://kiqsont.github.io/BattleShip/> —— 任何设备（macOS / Linux / Windows / 手机）用浏览器直接打开，无需下载任何东西。首次加载需下载约 8MB 运行时，网速慢时约需一分钟（页面有加载提示）；之后走本地缓存，再次打开几秒即进。
+- **Windows 离线包**：[Releases · v1.0.1](https://github.com/kiqsont/BattleShip/releases/tag/v1.0.1) → `BattleShip-1.0.1-web-win64.zip`，解压后双击 `BattleShip-1.0.1-web.exe`。双击即在本机拉起临时静态服务并自动打开默认浏览器，关掉命令行窗口即停止。
+- **技术栈**：Flutter Web（Dart / `provider`，与移动端同一套代码）+ Go 内嵌启动器（`//go:embed` 把全部 Web 资源打进 exe，纯静态、无外部依赖）。
 - **可离线**：中文字体 Noto Sans SC 与 canvaskit 均已内置，断网也能玩；中文渲染不依赖在线字体。
 - **版式**：布阵页的舰种与操作按钮位于棋盘**右侧**（窄屏自动改为棋盘下方横栏）。
-- **限制与注意**：
-  - macOS 版需要 **macOS 13 (Ventura) 或更高**——这是 Go 1.27 生成的二进制下限，与配置无关；macOS 11 / 12 上无法启动。
-  - `.app` 未做开发者签名，首次打开会被 Gatekeeper 拦一次，右键 →「打开」放行即可；若双击无反应，可用包内的 `启动游戏.command` 备用。
-  - 重复双击不会启动多个实例，程序会复用已在运行的那个。
-  - Web 产物本身是纯静态站点，也可自行部署到任意静态托管。
+- **限制**：exe 包仅支持 Windows 64 位；其他平台请直接用浏览器访问托管地址。
 
 ---
 
