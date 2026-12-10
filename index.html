@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <base href="/BattleShip/">
+
+  <meta charset="UTF-8">
+  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="海战棋 BattleShip —— 双人同设备轮流对战的海战棋游戏">
+
+  <!-- iOS meta tags & icons -->
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="海战棋">
+  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+
+  <!-- Favicon -->
+  <link rel="icon" type="image/png" href="favicon.png"/>
+
+  <title>海战棋 · BattleShip</title>
+  <link rel="manifest" href="manifest.json">
+
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background: #EEEDE6;
+      color: #1F1F1C;
+      font-family: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", -apple-system, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    #bs-loader {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 22px;
+      background: #EEEDE6;
+      z-index: 9999;
+      transition: opacity .35s ease;
+    }
+    #bs-loader .brand {
+      font-size: 30px;
+      letter-spacing: .34em;
+      text-indent: .34em;
+      font-weight: 500;
+    }
+    #bs-loader .sub {
+      font-size: 13px;
+      color: #6C6A62;
+      line-height: 1.8;
+      text-align: center;
+      max-width: 260px;
+    }
+    #bs-loader .bar {
+      width: 184px;
+      height: 2px;
+      background: rgba(31, 31, 28, .12);
+      overflow: hidden;
+    }
+    #bs-loader .bar i {
+      display: block;
+      width: 42%;
+      height: 100%;
+      background: #8B3A2E;
+      animation: bs-move 1.15s ease-in-out infinite;
+    }
+    @keyframes bs-move {
+      0%   { transform: translateX(-105%); }
+      100% { transform: translateX(340%); }
+    }
+    #bs-loader.hide { opacity: 0; pointer-events: none; }
+    @media (prefers-reduced-motion: reduce) {
+      #bs-loader .bar i { animation: none; width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <div id="bs-loader">
+    <div class="brand">海战棋</div>
+    <div class="bar"><i></i></div>
+    <div class="sub" id="bs-hint">正在加载…<br>首次打开需下载约 8MB 资源<br>之后会走本地缓存，秒开</div>
+  </div>
+
+  <script src="flutter_bootstrap.js" async></script>
+  <script>
+    (function () {
+      var el = document.getElementById('bs-loader');
+      var hint = document.getElementById('bs-hint');
+      var slowTimer = setTimeout(function () {
+        if (hint) {
+          hint.innerHTML = '仍在加载，网络较慢<br>首次打开需下载约 8MB 资源<br>请再稍等一下';
+        }
+      }, 20000);
+
+      function removeLoader() {
+        if (!el) return;
+        clearTimeout(slowTimer);
+        el.classList.add('hide');
+        setTimeout(function () {
+          if (el && el.parentNode) el.parentNode.removeChild(el);
+        }, 400);
+      }
+
+      window.addEventListener('flutter-first-frame', removeLoader);
+      setTimeout(removeLoader, 180000);
+    })();
+  </script>
+</body>
+</html>
